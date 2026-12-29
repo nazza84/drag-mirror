@@ -24,7 +24,9 @@ const remember = x => { Object.assign(st, x); try { storage.saveState(st); } cat
 const wait = x => { $('wait').textContent = x; $('wait').hidden = !x; };
 const ctx = i => $(i).getContext('2d', { willReadFrequently: true });
 
-const speak = (...things) => { if (st.voice !== false) read(things); };
+// Voice: 'full' reads everything, 'steps' only the instructions, 'mute' nothing. Older versions saved true or false.
+const VOICES = ['full', 'steps', 'mute']; if (!VOICES.includes(st.voice)) st.voice = st.voice === false ? 'mute' : 'full';
+const instruct = (...things) => { if (st.voice !== 'mute') read(things); }, speak = (...things) => { if (st.voice === 'full') read(things); };
 function ask(text, answers) {
   speak(text);
   $('question').textContent = text;
@@ -164,10 +166,11 @@ $('change').onclick = async () => ask(say('whichCamera'), (await listCameras()).
 document.addEventListener('visibilitychange', () => document.hidden ? (turnOff(), hush()) : $('shoot').open || $('report').open || restart());
 
 // What is read aloud is the text under the picture: tool, moves, when to stop, typical mistake.
-const sentences = () => [$('heading'), ...$('text').querySelectorAll(':scope > p:not(#stats), li')], readStep = () => speak(...sentences());
-const showVoice = () => { $('voice').textContent = say(st.voice === false ? 'voiceOff' : 'voiceOn'); };
+const sentences = () => [$('heading'), ...$('text').querySelectorAll(':scope > p:not(#stats), li')], readStep = () => instruct(...sentences());
+const showVoice = () => all('[data-voice]').forEach(b => b.textContent = say(`voice_${st.voice}`));
 $('again').onclick = () => { if (!localVoice()) return ask(say('noVoice'), [[say('ok'), () => {}]]); read(sentences()); };
-$('voice').onclick = () => { remember({ voice: st.voice === false }); showVoice(); if (st.voice) readStep(); else hush(); }; showVoice();
+all('[data-voice]').forEach(b => b.onclick = () => { remember({ voice: VOICES[(VOICES.indexOf(st.voice) + 1) % 3] }); showVoice(); hush(); readScreen(); }); showVoice();
+const readScreen = () => st.screen === 'guided' ? readStep() : ['home', 'base', 'end'].includes(st.screen) && instruct(...$(st.screen).querySelectorAll('h1, li, p:not(.quiet)'));
 $('text').addEventListener('click', e => { const x = e.target.closest('li, #text > p:not(#stats)'); if (x) read([x]); }); // tap a sentence to hear it again
 
 const hasBefore = () => st.done === st.step;
@@ -188,6 +191,9 @@ function showFull() {
 }
 $('toggle').onclick = $('toggleFull').onclick = () => { view = view === 'guide' ? 'result' : 'guide'; showStep(); };
 $('enlarge').onclick = () => { $('full').showModal(); showFull(); }; $('close').onclick = () => $('full').close();
+$('fill').hidden = !document.fullscreenEnabled; // iPhones do not offer it
+$('fill').onclick = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {});
+document.addEventListener('fullscreenchange', () => { $('fill').textContent = say(document.fullscreenElement ? 'unfill' : 'fill'); });
 $('whole').onclick = () => { whole = !whole; $('whole').ariaPressed = whole; };
 $('other').onclick = () => { remember({ eye: st.eye === 'right' ? 'left' : 'right' }); showStep(); speak(say('eyeNow', { eye: say(st.eye === 'right' ? 'Right' : 'Left') })); };
 $('back').onclick = () => { if (!st.step) return show('base'); remember({ step: st.step - 1 }); showStep(); readStep(); };
@@ -213,7 +219,7 @@ async function inspect(face) {
   });
   const lines = out.fixes.length ? out.fixes.map(f => say(f.kind, { eye: say(lang === 'en' ? { left: 'Left', right: 'Right' }[f.eye] : f.eye) })) : [say(out.unsure ?? 'good')];
   $('fixes').className = out.fixes.length ? '' : 'plain'; $('fixes').replaceChildren(...lines.map(x => Object.assign(document.createElement('li'), { textContent: x })));
-  $('goOn').hidden = !!out.unsure; $('report').showModal(); speak(...$('fixes').children);
+  $('goOn').hidden = !!out.unsure; $('report').showModal(); instruct(...$('fixes').children);
 }
 const closeReport = () => { hush(); $('report').close(); };
 $('keep').onclick = () => { closeReport(); restart(); }; $('report').addEventListener('cancel', () => { hush(); restart(); });
@@ -226,8 +232,8 @@ function show(name) {
   if (!(name === 'adapt' && returnTo !== null)) remember({ screen: name }); else st.screen = name;
   all('main').forEach(m => m.hidden = m.id !== name); scrollTo(0, 0);
   if (name === 'adapt') showAdapt();
-  if (name === 'guided') { showStep(); readStep(); if (!mirror.stream) restart(); }
-  if (['home', 'base', 'end'].includes(name)) speak(...$(name).querySelectorAll('h1, li, p'));
+  if (name === 'guided') { showStep(); if (!mirror.stream) restart(); }
+  readScreen();
   if (name === 'end') paint(ctx('final'), 'both', 'photo', 1080);
 }
 

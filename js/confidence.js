@@ -1,3 +1,5 @@
+import { EYES } from './geometry.js';
+import { similarity } from './align.js';
 // Tracking reports a face even behind a hand, so doubt has to be recognised here.
 const mean = p => [0, 1].map(j => p.reduce((s, q) => s + q[j], 0) / p.length);
 const BRIDGE = [168, 6, 197]; // nose bridge: rarely covered while making up an eye
@@ -36,6 +38,23 @@ export class Confidence {
     return !this.ok ? 'covered' : closure > this.base + .5 ? 'closed' : closure > this.base + .22 ? 'lookingDown' : 'ok';
   }
   lost() { this.d = this.v = null; }
+}
+
+// Points a hand at one eye rarely covers: nose, forehead, the other eye.
+export const firm = eye => [168, 6, 197, 195, 5, 4, 1, 2, 9, 8, 151, 10, EYES[eye === 'left' ? 'right' : 'left'].e, EYES[eye === 'left' ? 'right' : 'left'].i];
+
+/** While the eye is covered, places it from the rest of the face, as it was before the hand arrived. */
+export class Anchor {
+  constructor() { this.past = []; }
+  // The last instants before a cover are already disturbed by the hand, so the snapshot used is at least 0.7 s old.
+  learn(P, t) { this.past.push({ P, t }); while (this.past.length > 1 && t - this.past[1].t > 700) this.past.shift(); }
+  /** Returns the points moved with the face, or null when the face has turned too much or is not reliable either. */
+  hold(P, eye) {
+    const old = this.past[0]?.P, o = EYES[eye]; if (!old) return null;
+    const f = firm(eye), move = similarity(f.map(k => old[k]), f.map(k => P[k])), Q = old.map(move), w = Math.hypot(Q[o.e][0] - Q[o.i][0], Q[o.e][1] - Q[o.i][1]);
+    // shortcut: 0.12 eye widths (about 3-4 mm) measured on one face, retune when more people use it
+    return f.every(k => Math.hypot(Q[k][0] - P[k][0], Q[k][1] - P[k][1]) < .12 * w) ? Q : null;
+  }
 }
 
 // One Euro filter: steady when you are still, quick when you move.

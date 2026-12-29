@@ -10,7 +10,7 @@
  <ul><li data-t="home1"></li><li data-t="home2"></li><li data-t="home3"></li></ul>
  <div class="row"><button class="main" data-take="home" data-t="take"></button><button data-choose="home" data-t="choose"></button></div>
  <p class="quiet" data-t="private"></p>
- <div class="row"><button data-lang data-t="switchLang"></button></div>
+ <div class="row"><button data-voice></button><button data-lang data-t="switchLang"></button></div>
  <p class="quiet"><a href="https://github.com/nazza84/drag-mirror" data-t="source"></a> · AGPL-3.0</p>
 </main>
 
@@ -35,10 +35,10 @@
 
 <main id="guided" hidden>
  <h1 id="heading"></h1>
- <div class="frame" id="live"><canvas id="mirror" data-l="mirror"></canvas><p id="state" role="status"></p><button id="restart" data-t="restart" hidden></button><button class="over" id="whole" aria-pressed="false" data-t="whole"></button></div>
+ <div class="frame" id="live"><canvas id="mirror" data-l="mirror"></canvas><p id="state" role="status"></p><button id="restart" data-t="restart" hidden></button><button class="over start" id="fill" data-t="fill"></button><button class="over" id="whole" aria-pressed="false" data-t="whole"></button></div>
  <div class="frame" id="still"><canvas id="zoom" data-l="still"></canvas><button class="over start" id="toggle"></button><button class="over" id="enlarge" data-t="enlarge"></button></div>
  <div id="text" tabindex="0"><p class="quiet" id="with"></p><ol id="how"></ol><p><b data-t="stopAt"></b> <span id="stop"></span></p><p><b data-t="careful"></b> <span id="mistake"></span></p><p class="quiet" data-t="burns"></p>
-  <div class="row"><button id="shape" data-t="adapt"></button><button id="change" data-t="camera"></button><button id="turnLive" data-t="turn"></button><button id="voice"></button><button data-lang data-t="switchLang"></button><button id="erase" data-t="erase"></button></div><p class="quiet" id="stats"></p></div>
+  <div class="row"><button id="shape" data-t="adapt"></button><button id="change" data-t="camera"></button><button id="turnLive" data-t="turn"></button><button data-voice></button><button data-lang data-t="switchLang"></button><button id="erase" data-t="erase"></button></div><p class="quiet" id="stats"></p></div>
  <nav class="row"><button id="back" data-t="back"></button><button id="other" data-t="other"></button><button id="again" data-t="again"></button><button id="check"></button><button class="main" id="done" data-t="done"></button></nav>
 </main>
 

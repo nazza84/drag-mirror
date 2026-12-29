@@ -13,9 +13,9 @@ button{min-height:60px;padding:8px 14px;border:0;border-radius:14px;background:v
 label.c{display:flex;gap:12px;align-items:center;min-height:52px}input[type=checkbox]{width:28px;height:28px;accent-color:var(--mark)}
 #guided{height:100dvh;display:flex;flex-direction:column;padding:0 0 env(safe-area-inset-bottom)}
 #guided h1{font-size:23px;margin:8px 14px}#guided nav{margin:8px 10px}
-.frame{position:relative;overflow:hidden}#live{flex:1 1 0;min-height:200px;background:#777}#live canvas{position:absolute;inset:0;width:100%;height:100%}
-#still{flex:none;border-top:3px solid var(--bg)}#zoom{width:100%;max-height:34dvh;object-fit:cover}
-#text{flex:0 1 auto;max-height:27dvh;overflow-y:auto;padding:2px 14px}
+.frame{position:relative;overflow:hidden}#live{flex:none;width:min(100%,60dvh);aspect-ratio:1;margin:0 auto;background:#777}#live canvas{position:absolute;inset:0;width:100%;height:100%}
+#still{flex:none;border-top:3px solid var(--bg)}#zoom{width:100%;max-height:18dvh;object-fit:cover}
+#text{flex:1 1 0;min-height:0;overflow-y:auto;padding:2px 14px}
 .over{position:absolute;right:8px;bottom:8px;min-height:48px;font-size:17px;background:#1b1b1cdd}.over.start{right:auto;left:8px}.over[aria-pressed=true]{background:var(--mark)}
 #state{position:absolute;inset:8px 8px auto;margin:0;padding:8px 12px;border-radius:12px;background:#1b1b1ce6;font-weight:600}#state:empty{display:none}
 #restart{position:absolute;left:50%;top:55%;transform:translate(-50%,-50%)}
@@ -27,15 +27,21 @@ dialog{border:0;border-radius:18px;background:var(--bg);color:var(--text);width:
 @media (min-width:760px){#giant{width:120vw}}
 #shoot{width:min(96vw,1100px)}#preview{max-width:100%;max-height:62dvh;margin:auto;background:#777;transform:scaleX(-1);border-radius:12px}#countdown{font-size:24px;font-weight:600}
 select{flex:1;min-height:52px;padding:0 12px;border:0;border-radius:12px;background:var(--surface);color:var(--text);font:inherit}
-/* Computer: large mirror on the left, guide and instructions on the right. */
-@media (min-width:900px) and (orientation:landscape){
- #guided{max-width:none;display:grid;grid-template:auto auto minmax(0,1fr) auto/minmax(0,1.9fr) minmax(360px,1fr)}
- #live{grid-area:1/1/-1/2}#guided h1,#still,#text,#guided nav{grid-column:2}#guided h1{font-size:32px}
- #zoom{max-height:34dvh}#text{max-height:none;font-size:30px;line-height:1.3}#text button{font-size:19px}#state{font-size:26px}.over{font-size:20px}#guided nav button{font-size:22px}
+/* The mirror is always a square. Sideways screens: mirror on the left, everything else on the right. */
+@media (orientation:landscape){
+ #guided{--side:min(100dvh,62vw);max-width:none;display:grid;grid-template:auto auto minmax(0,1fr) auto/var(--side) minmax(0,1fr);padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+ #live{grid-area:1/1/-1/2;width:var(--side);align-self:center}#guided h1,#still,#text,#guided nav{grid-column:2}#text{max-height:none}#zoom{max-height:34dvh}
 }
-#guided nav{gap:8px}#guided nav button{padding:8px 6px}@media (max-width:480px){#guided nav button{font-size:17px}}
+@media (orientation:landscape) and (max-height:599px){#guided h1{font-size:19px;margin:6px 12px}#guided button{min-height:46px}#guided nav{margin:6px 8px}#text{font-size:18px}}
+@media (orientation:landscape) and (min-height:600px) and (min-width:900px){
+ #guided h1{font-size:32px}#text{font-size:30px;line-height:1.3}#text button{font-size:19px}#state{font-size:26px}.over{font-size:20px}#guided nav button{font-size:22px}
+}
+#guided nav{gap:8px}#guided nav button{padding:8px 6px}@media (max-width:480px),(max-height:599px){#guided nav button{font-size:16px}}
 #text .row{flex-wrap:wrap}#text .row>*{flex:1 1 40%}#text>p,#text li{border-radius:10px;cursor:pointer}
 .spoken{background:var(--mark);color:#111;box-shadow:0 0 0 6px var(--mark)}
 .spoken::marker{color:var(--text)}
 #report{width:min(96vw,1100px)}#marks{width:100%;max-height:52dvh;object-fit:contain}#fixes{font-size:26px;padding-left:36px}#fixes.plain{list-style:none;padding:0}#guided nav{flex-wrap:wrap}#guided nav button{flex:1 1 22%}
 a{color:#7cc4ff}
+/* Small screens: more room for the instructions. */
+@media (orientation:portrait) and (max-width:599px){#zoom{max-height:13dvh}#guided nav button{min-height:50px}#guided .over{min-height:42px}}
+@media (orientation:landscape) and (max-height:599px){#guided nav{flex-wrap:nowrap;gap:6px}#guided nav button{flex:1 1 0;padding:4px}}

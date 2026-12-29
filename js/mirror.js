@@ -2,19 +2,19 @@ import { EYES, frameOf } from './geometry.js';
 import { frameTo } from './crop.js';
 import { guide } from './render.js';
 import { videoNet } from './net.js';
-import { openCamera, upright } from './camera.js';
-import { Confidence, Smoother, THUMB, darkness } from './confidence.js';
+import { openCamera, upright, bordered, unborder } from './camera.js';
+import { Anchor, Confidence, Smoother, firm, THUMB, darkness } from './confidence.js';
 
-const NEEDED = [...new Set([168, 6, 197, ...Object.values(EYES).flatMap(o => [o.e, o.i, ...o.up, ...o.low])])];
+const NEEDED = [...new Set([...firm('left'), ...firm('right'), ...Object.values(EYES).flatMap(o => [o.e, o.i, ...o.up, ...o.low])])];
 const CLOSURE = { right: 'eyeBlinkRight', left: 'eyeBlinkLeft' };
 
 /** Live mirror. options(): { eye, step, ad(frame), temple, whole, turn }; temple comes from the photo, so the wing does not change as the head turns. notify(key) tells why the guide is hidden. */
 export class Mirror {
   constructor(canvas, options, notify) {
     this.ctx = canvas.getContext('2d'); this.options = options; this.notify = notify; this.video = Object.assign(document.createElement('video'), { muted: true, playsInline: true });
-    this.closest = 0; this.run = 0; this.fps = 0; this.straight = document.createElement('canvas').getContext('2d', { alpha: false }); this.mini = new OffscreenCanvas(THUMB.W, THUMB.H).getContext('2d'); this.reset();
+    this.closest = 0; this.run = 0; this.fps = 0; this.straight = document.createElement('canvas').getContext('2d', { alpha: false }); this.border = document.createElement('canvas').getContext('2d', { alpha: false }); this.mini = new OffscreenCanvas(THUMB.W, THUMB.H).getContext('2d'); this.reset();
   }
-  reset() { this.filters = {}; this.trust = { right: new Confidence, left: new Confidence }; this.view = null; this.seen = 0; this.last = 0; this.count = 0; this.dark = 0; this.previous = 0; this.lastTime = -1; }
+  reset() { this.filters = {}; this.anchor = new Anchor; this.shown = null; this.trust = { right: new Confidence, left: new Confidence }; this.view = null; this.seen = 0; this.last = 0; this.count = 0; this.dark = 0; this.previous = 0; this.lastTime = -1; }
   async start(camera) {
     const run = ++this.run; this.notify('starting'); this.turnOff();
     const stream = await openCamera(camera);
@@ -31,33 +31,40 @@ export class Mirror {
     const video = this.video; if (!video.videoWidth || video.currentTime === this.lastTime) return; this.lastTime = video.currentTime;
     const now = performance.now(), { eye, step, ad, temple, whole, turn } = this.options();
     const v = turn ? upright(video, turn, this.straight) : video, W = v.videoWidth ?? v.width, H = v.videoHeight ?? v.height;
-    const o = EYES[eye], r = this.net?.detectForVideo(v, now), L = r?.faceLandmarks[0];
+    const o = EYES[eye], r = this.net?.detectForVideo(bordered(v, W, H, this.border), now), L = r?.faceLandmarks[0]?.map(p => unborder(p, W, H));
     if (this.previous) this.fps += .05 * (1000 / (now - this.previous) - this.fps); this.previous = now;
-    let P, state = 'lost';
+    if (eye !== this.eye) { this.eye = eye; this.anchor = new Anchor; this.shown = null; }
+    let P, state = 'lost', held = false;
     if (L) {
-      const w = Math.hypot((L[o.e].x - L[o.i].x) * W, (L[o.e].y - L[o.i].y) * H), G = []; P = [];
-      for (const k of NEEDED) { G[k] = [L[k].x * W, L[k].y * H]; P[k] = [...(this.filters[k] ??= new Smoother).next(G[k], now / 1000, w)]; }
+      const w = Math.hypot(L[o.e][0] - L[o.i][0], L[o.e][1] - L[o.i][1]), G = []; P = [];
+      for (const k of NEEDED) { G[k] = L[k]; P[k] = [...(this.filters[k] ??= new Smoother).next(G[k], now / 1000, w)]; }
       const b = Object.fromEntries(r.faceBlendshapes[0]?.categories.map(c => [c.categoryName, c.score]) ?? []);
       if (this.count++ % 3 === 0) { // reading pixels back from the GPU is slow: every third frame is enough
         const { W: a, H: h, width, height } = THUMB; this.mini.drawImage(v, (G[o.e][0] + G[o.i][0] - w * width) / 2, (G[o.e][1] + G[o.i][1] - w * height) / 2, w * width, w * height, 0, 0, a, h);
         this.dark = darkness(this.mini.getImageData(0, 0, a, h).data);
       }
       for (const n in EYES) { const s = this.trust[n].next(G, EYES[n], b[CLOSURE[n]], now - this.last, n === eye ? this.dark : 0); if (n === eye) state = s; }
-      if ([o.e, o.i].some(k => L[k].x < 0 || L[k].x > 1 || L[k].y < 0 || L[k].y > 1)) state = 'outside';
+      if (state === 'ok' || state === 'lookingDown') this.anchor.learn(P, now);
+      else { const Q = this.anchor.hold(P, eye); if (Q) { P = Q; held = true; } }
+      if ([o.e, o.i].some(k => P[k][0] < 0 || P[k][0] > W || P[k][1] < 0 || P[k][1] > H)) { state = 'outside'; held = false; }
       this.seen = this.last = now; if (state === 'ok' || state === 'lookingDown') this.closest = Math.max(this.closest, w / W);
-    } else { for (const n in this.trust) this.trust[n].lost(); }
+    } else {
+      for (const n in this.trust) this.trust[n].lost();
+      if (this.shown && now - this.seen < 300) { P = this.shown; held = true; } // a few missed frames: the guide stays where it was
+    }
+    const visible = held || state === 'ok' || state === 'lookingDown'; this.shown = visible ? P : null;
 
     const area = this.ctx.canvas.parentElement.getBoundingClientRect(), ratio = area.height / area.width || 1;
-    const px = this.ctx, crop = this.framing(P, state, o, W, H, ratio, whole, eye), q = frameTo(px, v, crop, Math.round(Math.min(1600, Math.max(1080, area.width * devicePixelRatio))));
-    if (P && (state === 'ok' || state === 'lookingDown')) { const Q = []; for (const k of NEEDED) Q[k] = q(P[k]); const t = { ...frameOf(Q, eye), temple }; guide(px, step, t, ad(t), Math.max(t.w / 300, .9)); }
-    if (this.net) this.notify({ ok: '', lookingDown: 'lookingDown', covered: 'covered', closed: 'closed', outside: 'outside',
+    const px = this.ctx, crop = this.framing(P, visible || state !== 'covered', o, W, H, ratio, whole, eye), q = frameTo(px, v, crop, Math.round(Math.min(1600, Math.max(1080, area.width * devicePixelRatio))));
+    if (visible) { const Q = []; for (const k of NEEDED) Q[k] = q(P[k]); const t = { ...frameOf(Q, eye), temple }; guide(px, step, t, ad(t), Math.max(t.w / 300, .9)); }
+    if (this.net) this.notify({ ok: '', lookingDown: 'lookingDown', covered: held ? 'held' : 'covered', closed: held ? 'closed' : 'covered', outside: 'outside',
       lost: now - this.seen > 700 ? 'tooClose' : null }[state]);
   }
   // Follows the eye gently; when tracking is in doubt it stays where it was, so the mirror is still useful.
-  framing(P, state, o, W, H, ratio, whole, eye) {
+  framing(P, sure, o, W, H, ratio, whole, eye) {
     let m;
     if (whole || (!P && (!this.view || performance.now() - this.seen > 1500))) { const width = Math.min(W, H / ratio); m = { cx: W / 2, top: (H - width * ratio) * .4, width }; }
-    else if (P && state !== 'covered') {
+    else if (P && sure) {
       const w = Math.hypot(P[o.e][0] - P[o.i][0], P[o.e][1] - P[o.i][1]), dir = Math.sign(P[o.e][0] - P[o.i][0]), width = Math.min(W, w * 2.65);
       m = { cx: P[o.i][0] + dir * w * .76, top: (P[o.e][1] + P[o.i][1]) / 2 - width * ratio * .52, width };
     } else m = this.view;

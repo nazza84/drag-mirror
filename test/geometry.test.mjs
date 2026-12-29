@@ -42,7 +42,7 @@ for (const p of recipe.steps) {
 console.log('geometry and recipe: ok');
 
 // Confidence: a moving head is fine, a jumping eye is not.
-import { Confidence, darkness } from '../js/confidence.js';
+import { Anchor, Confidence, darkness, firm } from '../js/confidence.js';
 const points = (dx, dy, e = [0, 0]) => { const P = []; for (const k of [168, 6, 197]) P[k] = [500 + dx, 300 + dy]; P[33] = [300 + dx + e[0], 300 + dy + e[1]]; P[133] = [440 + dx + e[0], 300 + dy + e[1]]; return P; };
 const noise = (() => { let s = 1; return a => ((s = s * 16807 % 2147483647) / 2147483647 - .5) * 2 * a; })();
 const run = (f, closure = () => .08) => { const F = new Confidence; let r; const seen = []; for (let k = 0; k < 90; k++) seen.push(r = F.next(f(k), EYES.right, closure(k))); return seen; };
@@ -60,6 +60,13 @@ assert.ok(run(k => points(200 * Math.sin(k / 12), 30 * Math.sin(k / 9), [12 * Ma
   assert.ok(darkness(eye) < .2 && darkness(hand) > .5);
   for (let k = 0; k < 40; k++) s.push(F.next(points(0, 0), EYES.right, .08, 33, darkness(k > 9 && k < 25 ? hand : eye)));
   assert.equal(s[9], 'ok'); assert.equal(s[14], 'covered'); assert.equal(s[30], 'ok'); }
+{ // covered eye: follows the face, ignores the disturbed eye points, gives up when the face turns
+  const A = new Anchor, all = [...firm('left'), 263, 362], still = []; all.forEach((k, i) => { still[k] = [300 + 37 * (i * 5 % 11), 200 + 29 * (i * 7 % 13)]; }); still[263] = [640, 300]; still[362] = [500, 300];
+  assert.equal(A.hold(still, 'left'), null, 'nothing learnt yet');
+  const bad = still.map(p => [...p]); bad[263] = [600, 340]; for (let t = 0; t <= 3000; t += 33) A.learn(t > 2700 ? bad : still, t);
+  const moved = still.map(([x, y]) => [1.1 * x - .1 * y + 20, .1 * x + 1.1 * y - 9]), seen = moved.map(p => [...p]); seen[263] = [0, 0]; seen[362] = [9, 9];
+  const Q = A.hold(seen, 'left'); for (const k of [263, 362]) for (const j of [0, 1]) assert.ok(Math.abs(Q[k][j] - moved[k][j]) < 1e-6, 'follows the face');
+  assert.equal(A.hold(seen.map(([x, y]) => [x * .7, y]), 'left'), null, 'turned face'); }
 console.log('confidence: ok');
 { // every text exists in both languages, and every key used by the page exists
   const { texts } = await import('../js/strings.js'), html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
