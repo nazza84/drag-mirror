@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<!-- MediaPipe sends usage metrics to Google: connect-src 'self' stops them. Do not loosen it. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self'">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="referrer" content="no-referrer">
+<title>Drag Mirror</title><link rel="icon" href="data:,"><link rel="stylesheet" href="style.css"></head><body>
+<main id="home" hidden>
+ <h1 data-t="homeTitle"></h1>
+ <p data-t="homeIntro"></p>
+ <ul><li data-t="home1"></li><li data-t="home2"></li><li data-t="home3"></li></ul>
+ <div class="row"><button class="main" data-take="home" data-t="take"></button><button data-choose="home" data-t="choose"></button></div>
+ <p class="quiet" data-t="private"></p>
+ <div class="row"><button data-lang data-t="switchLang"></button></div>
+ <p class="quiet"><a href="https://github.com/nazza84/drag-mirror" data-t="source"></a> · AGPL-3.0</p>
+</main>
+
+<main id="adapt" hidden>
+ <h1 data-t="adaptTitle"></h1>
+ <canvas id="board" tabindex="0" data-l="board"></canvas>
+ <div class="row" role="group" data-l="view"><button data-view="result" data-t="result"></button><button data-view="guide" data-t="guide"></button><button data-view="photo" data-t="without"></button></div>
+ <div class="row" role="group" data-l="eye"><button data-side="left" data-t="Left"></button><button data-side="both" data-t="both"></button><button data-side="right" data-t="Right"></button></div>
+ <div id="steps" role="group" data-l="steps"></div>
+ <h2 id="name"></h2><p id="help"></p>
+ <label class="c"><input type="checkbox" id="equal" checked><span data-t="together"></span></label>
+ <div class="row"><button id="original" data-t="original"></button><button data-take="home" data-t="retake"></button></div>
+ <div class="row"><button class="main" id="fine" data-t="fine"></button></div>
+</main>
+
+<main id="base" hidden>
+ <h1 data-t="baseTitle"></h1>
+ <ol><li data-t="base1"></li><li data-t="base2"></li><li data-t="base3"></li></ol>
+ <div class="row"><button class="main" data-take="base" data-t="take"></button><button data-choose="base" data-t="choose"></button></div>
+ <div class="row"><button id="skip" data-t="skip"></button></div>
+</main>
+
+<main id="guided" hidden>
+ <h1 id="heading"></h1>
+ <div class="frame" id="live"><canvas id="mirror" data-l="mirror"></canvas><p id="state" role="status"></p><button id="restart" data-t="restart" hidden></button><button class="over" id="whole" aria-pressed="false" data-t="whole"></button></div>
+ <div class="frame" id="still"><canvas id="zoom" data-l="still"></canvas><button class="over start" id="toggle"></button><button class="over" id="enlarge" data-t="enlarge"></button></div>
+ <div id="text" tabindex="0"><p class="quiet" id="with"></p><ol id="how"></ol><p><b data-t="stopAt"></b> <span id="stop"></span></p><p><b data-t="careful"></b> <span id="mistake"></span></p><p class="quiet" data-t="burns"></p>
+  <div class="row"><button id="shape" data-t="adapt"></button><button id="change" data-t="camera"></button><button id="turnLive" data-t="turn"></button><button id="voice"></button><button data-lang data-t="switchLang"></button><button id="erase" data-t="erase"></button></div><p class="quiet" id="stats"></p></div>
+ <nav class="row"><button id="back" data-t="back"></button><button id="other" data-t="other"></button><button id="again" data-t="again"></button><button id="check"></button><button class="main" id="done" data-t="done"></button></nav>
+</main>
+
+<main id="end" hidden>
+ <h1 data-t="endTitle"></h1><canvas id="final" data-l="last"></canvas>
+ <p data-t="removal"></p>
+ <div class="row"><button id="review" data-t="toSteps"></button><button class="main" id="new" data-t="newLook"></button></div>
+</main>
+
+<p id="wait" role="status" hidden></p>
+<dialog id="ask"><p id="question"></p><div id="answers"></div></dialog>
+<dialog id="shoot" data-l="takeTitle"><canvas id="preview" data-l="preview"></canvas><p id="countdown" role="status" data-t="pose"></p><label class="c"><span data-t="camera"></span><select id="camera"></select><button id="turn" type="button" data-t="turn"></button></label><div class="row"><button id="leave" data-t="cancel"></button><button class="main" id="now" data-t="take"></button></div></dialog>
+<dialog id="full" data-l="fullTitle"><div id="scroll"><canvas id="giant"></canvas></div><div class="row"><button id="toggleFull"></button><button class="main" id="close" data-t="close"></button></div></dialog>
+<dialog id="report" data-l="checkTitle"><canvas id="marks"></canvas><ol id="fixes"></ol><div class="row"><button id="keep" data-t="keep"></button><button id="recheck" data-t="checkAgain"></button><button class="main" id="goOn" data-t="goOn"></button></div></dialog>
+<input type="file" accept="image/*" capture="user" id="phone" hidden><input type="file" accept="image/*" id="gallery" hidden>
+<script type="module" src="js/app.js"></script></body></html>

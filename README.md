@@ -1,0 +1,66 @@
+# Drag Mirror
+
+A free, open source guided mirror for drag make-up. It runs in the browser, finds your face with the camera, and draws on your own eyes where each step goes.
+
+**Try it:** https://nazza84.github.io/drag-mirror/
+
+**Languages:** English and Italian, on screen and read aloud.
+
+## What it does
+
+- **Simulates the look on your photo**, so you can adapt the shape to your eyes before you start.
+- **Guides you step by step** with a live mirror that zooms in on the eye and shows numbered dots, sharp edges (solid lines) and blended edges (dashed lines).
+- **Reads the instructions aloud**, for anyone who cannot see the screen well up close.
+- **Checks the liner.** It compares a photo taken just before with one taken after, marks up to two mistakes and says how to fix them: uneven wings, short or long tips, smudges, missing liner, shaky edges.
+
+It currently contains one look, *Purple cut crease*, in 8 steps.
+
+## Privacy
+
+Photos and video never leave your device. There is no account, no server side and no analytics. MediaPipe, the face tracking library, tries to send usage metrics to Google: the page's Content Security Policy blocks that. Photo and progress are kept in your browser until you press *Erase everything*.
+
+## Run it on your computer
+
+You need Python 3 and a browser. There is nothing to install or build.
+
+```
+python server.py
+```
+
+Then open http://localhost:8766. Use neutral light in front of your face and keep the camera at eye level. A camera mounted on its side gives more detail: press *Rotate* until the picture is upright.
+
+## Known limits
+
+- The liner check has been tested on simulated strokes on one face, not yet on real make-up. It ignores differences below about 3 mm.
+- Both photos must come from the same camera, position and light. If they differ too much the app says so instead of guessing.
+- Heavy liner shifts the tracked corner of the eye, so guides for the steps after it can be slightly off.
+- The live guide hides when a hand covers the eye, but a thin brush may go unnoticed.
+- Only the liner step has a check so far.
+
+## Safety
+
+Use products made for the eye area. If something burns or your eye waters, stop and rinse. This app gives make-up advice, not medical advice.
+
+## Code
+
+| File | Purpose |
+|---|---|
+| `recipes/purple.json` | The look: shapes in eye widths, colours and texts |
+| `js/geometry.js` | Fits the shapes to a face |
+| `js/render.js` | Simulated make-up and guide drawing |
+| `js/mirror.js`, `js/confidence.js` | Live mirror, and when to hide the guide |
+| `js/align.js`, `js/check.js`, `js/inspect.js` | Liner check |
+| `js/strings.js` | Texts in both languages |
+
+Tests need Node.js:
+
+```
+node test/geometry.test.mjs
+node test/check.test.mjs
+```
+
+## Licence
+
+Copyright (C) 2026 Lavinia Clara. Drag Mirror is free software under the [GNU Affero General Public License v3.0](LICENSE): if you distribute or host a modified version, you must share its source.
+
+The `vendor/` folder holds [MediaPipe Tasks Vision](https://github.com/google-ai-edge/mediapipe) 1.5.0 and its Face Landmarker model, by Google, under the Apache License 2.0. See `vendor/LICENSE` and `vendor/NOTICE`.
