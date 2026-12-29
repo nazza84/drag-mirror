@@ -99,12 +99,21 @@ assert.ok(run(() => .2, undefined, undefined, 60).slice(5).every(s => s === 'cov
 console.log('confidence: ok');
 { // the try-on: every look has its picture and a full set of points; nothing of the far side shows; hair is not skin
   const { facing, onlySkin, TRIANGLES } = await import('../js/tryon.js'), { existsSync } = await import('node:fs');
-  for (const id of LOOKS) { const l = JSON.parse(readFileSync(new URL(`../looks/${id}.json`, import.meta.url))); assert.equal(l.points.length, 936); assert.ok(l.light > .3 && l.light < 1); for (const f of ['', '-base']) assert.ok(existsSync(new URL(`../looks/${id}${f}.webp`, import.meta.url)), id); }
+  for (const id of LOOKS) { const l = JSON.parse(readFileSync(new URL(`../looks/${id}.json`, import.meta.url))); assert.equal(l.points.length, 936); assert.ok(l.light > .3 && l.light < 1); for (const f of ['', '-base', '-photo', '-chart']) assert.ok(existsSync(new URL(`../looks/${id}${f}.webp`, import.meta.url)), id); }
   const P = (z => Array.from({ length: 468 }, (_, k) => [z.points[2 * k], z.points[2 * k + 1]]))(JSON.parse(readFileSync(new URL('../looks/sage.json', import.meta.url))));
   assert.equal(TRIANGLES.length % 3, 0); assert.equal(TRIANGLES.length / 3, 852);
   assert.deepEqual(facing(P.map(([x, y]) => [1 - x, y])), facing(P), 'a mirrored picture shows the same side');
   const skin = [[.8, .6, .5], [.7, .5, .4], [.75, .55, .45], [.8, .6, .5]], hair = [.1, .08, .06], out = onlySkin([hair, ...skin, hair]); assert.ok(out.every(q => q[0] > .6)); assert.deepEqual(out.slice(1, 5), skin); }
 console.log('try-on: ok');
+{ // the steps outside the eyes: every look, both languages, every point on the mesh, nothing left to fill in
+  const { PARTS, fullLook, onFace, outlines, squareOf } = await import('../js/face.js'), face = JSON.parse(readFileSync(new URL('../recipes/face.json', import.meta.url)));
+  const l = JSON.parse(readFileSync(new URL('../looks/sage.json', import.meta.url))), P = Array.from({ length: 468 }, (_, k) => [l.points[2 * k] * 900, l.points[2 * k + 1] * 1200]);
+  for (const r of recipes) for (const lang of ['en', 'it']) { const steps = fullLook(structuredClone(r), face, lang), own = steps.filter(p => p.zone); assert.equal(steps.length, 15); assert.equal(own.length, 7);
+    for (const p of own) { assert.ok(!/[{}]|undefined/.test(JSON.stringify([p.title, p.tool, p.product, p.how, p.stop, p.mistake])), p.id); assert.equal(p.moves.length, p.how.length, p.id); assert.ok(squareOf(P, p.zone, 'left').width > 0);
+      assert.deepEqual([...new Set(p.moves.flatMap(m => m?.paints ?? []))].sort(), p.shapes.map((_, k) => k), p.id + ': every area gets painted');
+      for (const f of p.shapes) { assert.ok(PARTS[f.part] && f.color.length === 3, f.part); for (const o of outlines(f.part, P)) assert.ok(o.length > 8 && o.flat().every(Number.isFinite), f.part); }
+      for (const m of p.moves.filter(Boolean)) for (const eye of ['left', 'right']) for (const Q of [P, P.map(([x, y]) => [900 - x, y])]) { const f = onFace(m, Q, eye), k = m.on[eye === 'right' || m.on.length < 2 ? 0 : 1][0]; f.t.px(f.ad(f.move.along[0])).forEach((v, j) => assert.ok(Math.abs(v - Q[k][j]) < 1e-6, p.id)); } } } }
+console.log('face: ok');
 { // every text exists in both languages, and every key used by the page exists
   const { texts } = await import('../js/strings.js'), html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.deepEqual(Object.keys(texts.en), Object.keys(texts.it));

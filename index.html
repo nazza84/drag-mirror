@@ -9,7 +9,6 @@
  <header class="head"><h1 data-t="homeTitle"></h1><button class="ic path" data-path data-l="path"><svg class="i" aria-hidden="true"><use href="#i-list"/></svg></button></header>
  <p data-t="looksIntro"></p>
  <ul class="cards"></ul>
- <p class="quiet" data-t="eyesOnly"></p>
  <div class="row"><button data-voice></button><button data-lang data-t="switchLang"></button></div>
  <p class="quiet"><a href="https://github.com/nazza84/drag-mirror" data-t="source"></a> · AGPL-3.0</p>
 </main>
@@ -36,10 +35,10 @@
  <header class="head"><h1 data-t="adaptTitle"></h1><button class="ic path" data-path data-l="path"><svg class="i" aria-hidden="true"><use href="#i-list"/></svg></button></header>
  <canvas id="board" tabindex="0" data-l="board"></canvas>
  <div class="row" role="group" data-l="view"><button data-view="result" data-t="result"></button><button data-view="guide" data-t="guide"></button><button data-view="photo" data-t="without"></button></div>
- <div class="row" role="group" data-l="eye"><button data-side="left" data-t="Left"></button><button data-side="both" data-t="both"></button><button data-side="right" data-t="Right"></button></div>
+ <div class="row" id="sides" role="group" data-l="eye"><button data-side="left" data-t="Left"></button><button data-side="both" data-t="both"></button><button data-side="right" data-t="Right"></button></div>
  <div id="steps" role="group" data-l="steps"></div>
  <h2 id="name"></h2><p id="help"></p>
- <label class="c"><input type="checkbox" id="equal" checked><span data-t="together"></span></label>
+ <label class="c" id="together"><input type="checkbox" id="equal" checked><span data-t="together"></span></label>
  <div class="row"><button id="original" data-t="original"></button><button data-take="home" data-t="retake"></button></div>
  <div class="row"><button class="main" id="fine" data-t="fine"></button></div>
 </main>
@@ -76,7 +75,7 @@
 <dialog id="path" data-l="path"><header class="head"><h2 data-t="path"></h2><button class="ic" id="closePath" data-l="close"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></header><div id="route"></div>
  <h2 data-t="settings"></h2><div class="two"><button id="whole" aria-pressed="false" data-t="whole"></button><button id="change" data-t="camera"></button><button id="turnLive" data-t="turn"></button><button data-voice></button><button data-lang data-t="switchLang"></button><button data-restart data-t="startOver"></button><button id="erase" data-t="erase"></button></div><p class="quiet" id="stats"></p></dialog>
 <dialog id="ask"><p id="question"></p><div id="answers"></div></dialog>
-<dialog id="shoot" data-l="takeTitle"><canvas id="preview" data-l="preview"></canvas><p id="countdown" role="status" data-t="pose"></p><label class="c"><span data-t="camera"></span><select id="camera"></select><button id="turn" type="button" data-t="turn"></button></label><div class="row"><button id="leave" data-t="cancel"></button><button class="main" id="now" data-t="take"></button></div></dialog>
+<dialog id="shoot" data-l="takeTitle"><canvas id="preview" data-l="preview"></canvas><p id="countdown" role="status" data-t="pose"></p><label class="c"><span data-t="camera"></span><select id="camera"></select><button id="turn" type="button" data-t="turn"></button></label><div class="row"><button id="ownApp" data-t="ownApp" hidden></button></div><div class="row"><button id="leave" data-t="cancel"></button><button class="main" id="now" data-t="take"></button></div></dialog>
 <dialog id="full" data-l="fullTitle"><div id="scroll"><canvas id="giant"></canvas></div><div class="row"><button id="toggleFull"></button><button class="main" id="close" data-t="close"></button></div></dialog>
 <dialog id="report" data-l="checkTitle"><canvas id="marks"></canvas><ol id="fixes"></ol><div class="row"><button id="keep" data-t="keep"></button><button id="recheck" data-t="checkAgain"></button><button class="main" id="goOn" data-t="goOn"></button></div></dialog>
 <input type="file" accept="image/*" capture="user" id="phone" hidden><input type="file" accept="image/*" id="gallery" hidden>

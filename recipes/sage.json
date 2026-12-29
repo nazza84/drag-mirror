@@ -912,5 +912,6 @@
     ]
    }
   }
- ]
+ ],
+ "face": {"colors":{"brows":[140,75,50],"blush":[225,140,110],"lipLine":[170,70,60],"lips":[222,105,92]},"words":{"en":{"brows":"auburn","blush":"peach","liner":"dark coral","lips":"glossy coral"},"it":{"brows":"ramato","blush":"pesca","liner":"corallo scuro","lips":"corallo lucido"}}}
 }

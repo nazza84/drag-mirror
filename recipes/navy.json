@@ -902,5 +902,6 @@
     ]
    }
   }
- ]
+ ],
+ "face": {"colors":{"brows":[75,58,50],"blush":[200,120,110],"lipLine":[85,15,28],"lips":[140,25,40]},"words":{"en":{"brows":"brown","blush":"dusty rose","liner":"burgundy","lips":"dark red"},"it":{"brows":"castano","blush":"rosa antico","liner":"bordeaux","lips":"rosso scuro"}}}
 }

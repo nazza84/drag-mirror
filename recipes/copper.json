@@ -902,5 +902,6 @@
     ]
    }
   }
- ]
+ ],
+ "face": {"colors":{"brows":[62,44,36],"blush":[205,110,95],"lipLine":[105,35,28],"lips":[160,62,48]},"words":{"en":{"brows":"dark brown","blush":"brick","liner":"dark brick","lips":"glossy brick"},"it":{"brows":"castano scuro","blush":"mattone","liner":"mattone scuro","lips":"mattone lucido"}}}
 }

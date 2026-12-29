@@ -744,5 +744,6 @@
     ]
    }
   }
- ]
+ ],
+ "face": {"colors":{"brows":[90,50,110],"blush":[215,130,110],"lipLine":[25,20,24],"lips":[105,45,80]},"words":{"en":{"brows":"purple","blush":"warm pink","liner":"black","lips":"plum"},"it":{"brows":"viola","blush":"rosa caldo","liner":"nero","lips":"prugna"}}}
 }

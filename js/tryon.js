@@ -1,23 +1,18 @@
 // Live try-on: a make-up layer stretched over the 3D mesh the tracker finds, so it turns, blinks and smiles with the face.
 // Each look has a picture that holds only the pigment (transparent where there is bare skin), and the place of the 468 mesh points on it.
 import { FaceLandmarker } from '../vendor/vision_bundle.mjs';
+import { OVAL, PARTS, SKIN } from './face.js';
 
 const EDGES = FaceLandmarker.FACE_LANDMARKS_TESSELATION; // three consecutive edges make a triangle; open eyes and mouth are holes
 export const TRIANGLES = Uint16Array.from({ length: EDGES.length }, (_, k) => EDGES[k].start);
-const BROWS = [[70, 63, 105, 66, 107, 55, 65, 52, 53, 46], [300, 293, 334, 296, 336, 285, 295, 282, 283, 276]];
 const BEARD = [132, 58, 172, 136, 150, 149, 176, 148, 152, 377, 400, 378, 379, 365, 397, 288, 361, 411, 426, 327, 2, 98, 206, 187];
-const OVAL = [10, 338, 297, 332, 284, 251, 389, 356, 454, 323, 361, 288, 397, 365, 379, 378, 400, 377, 152, 148, 176, 149, 150, 136, 172, 58, 132, 93, 234, 127, 162, 21, 54, 103, 67, 109];
-// Contouring, the same for every look: [thickness of the line in face widths (0: a filled area), strength, points on one side, points on the other].
-const DARK = [[0, 1, [93, 147, 187, 213, 132], [323, 376, 411, 433, 361]], [.07, .7, [127, 162, 21, 54, 103], [356, 389, 251, 284, 332]], [.05, .8, [58, 172, 136, 150, 149], [288, 397, 365, 379, 378]], [.022, .7, [193, 122, 196, 236, 134], [417, 351, 419, 456, 363]], [.02, .5, [83, 18, 313]]];
-const PALE = [[0, .8, [232, 231, 230, 229, 118, 101, 142], [452, 451, 450, 449, 347, 330, 371]], [.03, 1, [168, 6, 197, 195, 5]], [0, .7, [9, 108, 109, 10, 338, 337]], [.09, .7, [199, 200]]];
 const JAW = [172, 136, 150, 149, 176, 148, 152, 377, 400, 378, 379, 365, 397]; // the mesh ends here, the beard does not: two more rows of points carry the foundation under the chin
 const ROWS = [[.03, .9, .8], [.095, 0, .7]]; // how far down (in face heights), how thick, how much in the shade of the chin
-export const SKIN = [9, 151, 50, 280, 117, 346]; // forehead and cheekbones, where no beard grows: the colour of the skin is read there
 
 const VERTEX = `attribute vec2 at, uv; attribute vec4 tone; varying vec2 t; varying vec4 skin; uniform vec2 size; void main() { t = uv; skin = tone; gl_Position = vec4(at / size * vec2(2., -2.) + vec2(-1., 1.), 0., 1.); }`;
 // First the foundation, in the person's own skin colour as lit at that point: always over the brows, over the beard too if asked. Then contouring, dark and pale. Then the pigment, as bright as the room.
 const FRAGMENT = `precision mediump float; varying vec2 t; varying vec4 skin; uniform sampler2D paint, cover, relief; uniform float light, amount, base;
-void main() { vec4 p = texture2D(paint, t); vec4 q = texture2D(cover, t); float c = max(q.r * .85, q.a * base) * skin.a * amount, a = p.a * amount; vec3 s = min(skin.rgb * mix(1., texture2D(relief, t).r * 2., .7), 1.); float d = q.g * .8 * skin.a * amount, l = q.b * .65 * skin.a * amount;
+void main() { vec4 p = texture2D(paint, t); vec4 q = texture2D(cover, t); float c = max(q.r * .85, q.a * base) * skin.a * amount, a = p.a * amount; vec3 s = min(skin.rgb * mix(1., texture2D(relief, t).r * 2., .5), 1.); float d = q.g * .8 * skin.a * amount, l = q.b * .65 * skin.a * amount;
   vec4 o = vec4(s * c, c); o = o * (1. - d) + vec4(skin.rgb * vec3(.56, .43, .37), 1.) * d; o = o * (1. - l) + vec4(min(skin.rgb * 1.32 + .04, 1.), 1.) * l;
   gl_FragColor = o * (1. - a) + vec4(min(p.rgb * light, 1.) * amount, a); }`;
 
@@ -34,18 +29,23 @@ export class TryOn {
     g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL, slot === 0); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, source);
     for (const [k, v] of [[g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE], [g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE], [g.TEXTURE_MIN_FILTER, g.LINEAR], [g.TEXTURE_MAG_FILTER, g.LINEAR]]) g.texParameteri(g.TEXTURE_2D, k, v);
   }
-  /** look: { picture, relief, points, light } from loadLook, or null for a bare face. */
-  wear(look) {
-    this.look = look; if (!look) return; const g = this.g, { width: W, height: H } = look.picture, at = k => [look.points[2 * k] * W, look.points[2 * k + 1] * H]; learnWinding(Array.from({ length: 468 }, (_, k) => at(k)));
+  /** look: { picture, relief, points, light } from loadLook. parts: names from PARTS, plus 'base' for the foundation and 'cover' for the natural brows; without them, everything. */
+  wear(look, parts) {
+    const key = parts && [...parts].sort().join(); if (this.look === look && this.key === key) return; this.look = look; this.key = key; const g = this.g, { width: W, height: H } = look.picture, at = k => [look.points[2 * k] * W, look.points[2 * k + 1] * H]; learnWinding(Array.from({ length: 468 }, (_, k) => at(k)));
     // Four masks in one picture: brows (red), dark and pale contouring (green, blue), foundation, thick on the beard and thin elsewhere (alpha).
     const M = Math.round(W * .1), layer = draw => { const c = Object.assign(document.createElement('canvas'), { width: W + 2 * M, height: H + 2 * M }).getContext('2d'); c.translate(M, M); c.lineJoin = 'round'; draw(c); return c.getImageData(M, M, W, H); }; // with a margin, or the blur would thin out the jaw
     const area = (c, list, grow) => { c.lineWidth = W * grow; c.beginPath(); list.forEach((k, i) => i ? c.lineTo(...at(k)) : c.moveTo(...at(k))); c.closePath(); c.fill(); if (grow) c.stroke(); };
-    const brows = layer(c => { c.filter = `blur(${W * .012}px)`; for (const b of BROWS) area(c, b, .035); }), base = layer(c => { // without filter (Safari) the edges are just harder
-      c.filter = `blur(${W * .02}px)`; c.globalAlpha = .4; area(c, OVAL, 0); c.globalAlpha = .9; area(c, BEARD, .07); });
-    const contour = list => layer(c => { for (const [wide, strength, ...sides] of list) for (const side of sides) { c.filter = `blur(${W * (wide && wide < .04 ? .011 : .028)}px)`; c.globalAlpha = strength; if (wide) { c.lineCap = 'round'; c.lineWidth = W * wide; c.beginPath(); side.forEach(k => c.lineTo(...at(k))); c.stroke(); } else area(c, side, 0); } });
-    const dark = contour(DARK), pale = contour(PALE);
+    const paint = (c, name, force) => { const f = PARTS[name]; c.lineCap = 'round'; c.filter = `blur(${W * (f.line && f.line < .06 ? .011 : f.tone === 'paint' ? .015 : .028)}px)`; c.globalAlpha = force; // without filter (Safari) the edges are just harder
+      for (const side of f.on) if (side[0] === side[1]) { c.beginPath(); c.arc(...at(side[0]), W * f.line / 2, 0, 7); c.fill(); } else if (f.line) { c.lineWidth = W * f.line; c.beginPath(); side.forEach(k => c.lineTo(...at(k))); c.stroke(); } else area(c, side, f.grow ?? 0); };
+    const has = name => !parts || parts.includes(name), chosen = tone => Object.keys(PARTS).filter(k => PARTS[k].tone === tone && has(k));
+    const brows = layer(c => has('cover') ? paint(c, 'brows', 1) : 0), [dark, pale] = ['dark', 'pale'].map(tone => layer(c => chosen(tone).forEach(k => paint(c, k, PARTS[k].force))));
+    const base = layer(c => { c.filter = `blur(${W * .02}px)`; c.globalAlpha = .4; area(c, OVAL, 0); c.globalAlpha = .9; area(c, BEARD, .07);
+      c.globalCompositeOperation = 'destination-out'; c.globalAlpha = 1; c.filter = `blur(${W * .006}px)`; area(c, PARTS.lips.on[0], 0); }); // no foundation on the lips
     for (let k = 0; k < brows.data.length; k += 4) [brows, dark, pale].forEach((m, j) => { base.data[k + j] = m.data[k + 3]; });
-    this.texture(1, base); this.texture(2, look.relief); this.texture(0, look.picture);
+    let picture = look.picture; if (parts) { const c = Object.assign(document.createElement('canvas'), { width: W, height: H }).getContext('2d'); c.lineJoin = 'round'; chosen('paint').forEach(k => paint(c, k, 1)); c.filter = 'none'; c.globalAlpha = 1; c.globalCompositeOperation = 'source-in'; c.drawImage(look.picture, 0, 0); picture = c.canvas;
+      if (has('brows') && !has('eyes')) { // around the brow the pigment is pale eyeshadow: that belongs to a later step
+        const inside = layer(c => paint(c, 'brows', 1)).data, d = c.getImageData(0, 0, W, H), D = d.data; for (let k = 0; k < D.length; k += 4) if (inside[k + 3]) D[k + 3] *= Math.min(1, Math.max(0, 3.2 - 4 * (.3 * D[k] + .59 * D[k + 1] + .11 * D[k + 2]) / 255 / look.light)); c.putImageData(d, 0, 0); } }
+    this.texture(1, base); this.texture(2, look.relief); this.texture(0, picture);
     // How much each point of the mesh takes from each spot where the skin is read: the nearer the more.
     this.near = Array.from({ length: 468 }, (_, k) => { const p = at(k), w = SKIN.map(s => 1 / (Math.hypot(at(s)[0] - p[0], at(s)[1] - p[1]) / W + .08) ** 2), sum = w.reduce((a, b) => a + b); return w.map(v => v / sum); }); for (const _ of ROWS) this.near.push(...JAW.map(k => this.near[k]));
     g.bindBuffer(g.ARRAY_BUFFER, this.uv); g.bufferData(g.ARRAY_BUFFER, new Float32Array([...look.points, ...ROWS.flatMap(() => JAW.flatMap(k => look.points.slice(2 * k, 2 * k + 2)))]), g.STATIC_DRAW);
@@ -75,6 +75,14 @@ export function onlySkin(colours) {
   return colours.map(q => bright(q) < .6 * bright(usual) ? usual : q);
 }
 
+/** The colour of the skin at each SKIN point of a picture, 0-1. */
+let spots;
+export function skinOf(source, P) {
+  spots ??= new OffscreenCanvas(SKIN.length * 4, 4).getContext('2d'); const s = Math.max(2, Math.hypot(P[33][0] - P[263][0], P[33][1] - P[263][1]) * .06), n = SKIN.length * 4;
+  SKIN.forEach((k, i) => spots.drawImage(source, P[k][0] - s, P[k][1] - s, 2 * s, 2 * s, 4 * i, 0, 4, 4)); const d = spots.getImageData(0, 0, n, 4).data;
+  return onlySkin(SKIN.map((_, i) => [0, 1, 2].map(j => { let sum = 0; for (let k = 0; k < 16; k++) sum += d[4 * ((k >> 2) * n + 4 * i + (k & 3)) + j]; return sum / 4080; })));
+}
+
 const turn = (P, k) => { const [a, b, c] = [0, 1, 2].map(i => P[TRIANGLES[k + i]]); return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]); };
 /** The triangles turned towards the camera: the far side of a turned head must not show through. */
 export function facing(P) {
@@ -85,15 +93,6 @@ export function facing(P) {
 let WINDING = new Int8Array(TRIANGLES.length / 3).fill(1);
 /** The list does not give all triangles the same direction: a face seen from the front says which way each one goes. */
 function learnWinding(P) { const side = Math.sign(P[263][0] - P[33][0]); WINDING = Int8Array.from(WINDING, (_, k) => Math.sign(turn(P, 3 * k)) * side || 1); }
-
-/** Steadies the mesh when the face is still, without falling behind when it moves. */
-export class Steady {
-  next(P) {
-    const old = this.P; if (!old) return this.P = P; const size = Math.hypot(P[33][0] - P[263][0], P[33][1] - P[263][1]) || 1;
-    const move = SKIN.reduce((s, k) => s + Math.hypot(P[k][0] - old[k][0], P[k][1] - old[k][1]), 0) / SKIN.length / size;
-    const k = Math.min(1, Math.max(.3, move / .02)); return this.P = P.map((p, i) => p.map((v, j) => old[i][j] + Math.max(k, Math.min(1, Math.hypot(p[0] - old[i][0], p[1] - old[i][1]) / size / .04)) * (v - old[i][j])));
-  }
-}
 
 const loaded = {};
 export const loadLook = id => loaded[id] ??= (async () => {

@@ -17,7 +17,7 @@ A free, open source guided mirror for drag make-up. It runs in the browser, find
 - **Works upright and sideways**: the mirror is always a square, and *Full screen* gives it all the room there is (not on iPhone).
 - **Checks the liner.** It compares a photo taken just before with one taken after, marks up to two mistakes and says how to fix them: uneven wings, short or long tips, smudges, missing liner, shaky edges.
 
-It contains four looks, each in 8 steps: *Copper and emerald*, *Navy and gold*, *Sage and champagne* and *Purple cut crease*. The guide covers the eyes only; brows, cheeks, lips and contouring appear only when trying on.
+It contains four looks, each in 15 steps, from face contour to lipstick: *Copper and emerald*, *Navy and gold*, *Sage and champagne* and *Purple cut crease*. The eye steps can be adjusted by hand; the others follow the shape of the face.
 
 ## Privacy
 
@@ -53,7 +53,7 @@ Use products made for the eye area. If something burns or your eye waters, stop 
 | File | Purpose |
 |---|---|
 | `recipes/*.json` | The looks: shapes in eye widths, colours and texts |
-| `looks/` | For trying on: the pigment of each look, a soft map of its light and shade, and where the face points are. Taken from AI-generated portraits |
+| `looks/` | The reference portrait and face chart of each look and, for trying on, the pigment of each look, a soft map of its light and shade, and where the face points are. All made from AI-generated portraits |
 | `js/tryon.js`, `js/fitting.js` | Live try-on: foundation, contouring and pigment on the face mesh |
 | `js/geometry.js` | Fits the shapes to a face |
 | `js/render.js` | Simulated make-up and guide drawing |

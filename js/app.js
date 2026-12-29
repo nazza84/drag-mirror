@@ -7,7 +7,8 @@ import { openCamera, listCameras, upright } from './camera.js';
 import { read, hush, localVoice } from './speech.js';
 import { after, mark, play } from './moves.js';
 import { Fitting } from './fitting.js';
-import { TryOn, loadLook } from './tryon.js';
+import { TryOn, loadLook, skinOf } from './tryon.js';
+import { faceGuide, fullLook, onFace, squareOf } from './face.js';
 import { inspectLiner } from './inspect.js';
 import { say, lang, switchLanguage } from './strings.js';
 import * as storage from './storage.js';
@@ -17,12 +18,14 @@ document.documentElement.lang = lang;
 all('[data-t]').forEach(x => x.textContent = say(x.dataset.t)); all('[data-l]').forEach(x => x.ariaLabel = say(x.dataset.l)); all('[data-lang]').forEach(b => b.onclick = switchLanguage);
 
 const LOOKS = ['copper', 'navy', 'sage', 'purple'], blank = () => ({ right: [], left: [] });
-let recipe, STEPS, moves;
+let recipe, STEPS, moves, pigment; // recipe: the eyes; STEPS: the whole face
+const json = async f => (await fetch(f)).json(), face = await json('./recipes/face.json');
 // done: how many steps are already real in the photo; the simulation only adds the later ones.
 let st = { look: 'purple', base: true, screen: 'looks', step: 0, part: 0, begun: false, eye: 'left', done: 0, closest: 0, ...storage.readState() };
 if (!LOOKS.includes(st.look)) st.look = 'purple';
+if (!st.full) Object.assign(st, { full: true, screen: 'looks', begun: false, step: 0, part: 0, done: 0 }); // saved when the steps were only those for the eyes
 async function openLook(id) {
-  const r = await (await fetch(`./recipes/${id}.json`)).json(); recipe = r; STEPS = r.steps.map(s => Object.assign(s, s.text[lang])); moves = { ...blank(), ...storage.readShape(id) };
+  const [r, look] = await Promise.all([json(`./recipes/${id}.json`), loadLook(id).catch(() => null)]); recipe = r; pigment = look; STEPS = fullLook(r, face, lang); moves = { ...blank(), ...storage.readShape(id) };
   $('steps').replaceChildren(...STEPS.map((p, k) => Object.assign(document.createElement('button'), { textContent: k + 1, ariaLabel: say('stepN', { n: k + 1, title: p.title }), onclick: () => { st.step = k; showAdapt(); } })));
 }
 await openLook(st.look);
@@ -67,14 +70,16 @@ function use({ bm, P: points }) { photo?.close(); ready.clear(); photo = bm; P =
 async function accept(face) { use(face); try { await storage.savePhoto(face.file); } catch { warnStorage(); } }
 
 let purpose, origin;
-const COMPUTER = matchMedia('(hover: hover) and (pointer: fine)').matches; // phones take better photos with their own app, computers have none
-function take(why, from = 'phone') { purpose = why; origin = from; closeClip(); mirror.stop(); if (from === 'phone' && COMPUTER) shoot(); else $(from).click(); }
+const COMPUTER = matchMedia('(hover: hover) and (pointer: fine)').matches;
+function take(why, from = 'phone') { purpose = why; origin = from; closeClip(); mirror.stop(); if (from === 'phone') shoot(); else $(from).click(); }
+// A page cannot make the phone's own camera app open on the front camera, so photos are taken here; the app, which shows skin better, stays one tap away.
+$('ownApp').hidden = COMPUTER; $('ownApp').onclick = () => { round++; session?.getTracks().forEach(t => t.stop()); $('shoot').close(); $('phone').click(); };
 let session = null, round = 0; const feed = Object.assign(document.createElement('video'), { muted: true, playsInline: true });
 $('turn').onclick = $('turnLive').onclick = $('turnTry').onclick = () => { remember({ turn: ((st.turn ?? 0) + 90) % 360 }); $('path').close(); };
 async function shoot() {
   $('shoot').open || $('shoot').showModal(); const mine = ++round; session?.getTracks().forEach(t => t.stop()); session = null; $('now').disabled = true;
   try {
-    const f = await openCamera(st.camera); if (mine !== round) return f.getTracks().forEach(t => t.stop());
+    const f = await openCamera(st.camera, true); if (mine !== round) return f.getTracks().forEach(t => t.stop());
     session = f; feed.srcObject = f; await feed.play(); $('now').disabled = false;
     const c = $('preview').getContext('2d'), draw = () => { if (mine !== round) return; upright(feed, st.turn ?? 0, c, 1080 / Math.max(feed.videoWidth, feed.videoHeight)); requestAnimationFrame(draw); }; draw();
     const used = f.getVideoTracks()[0].getSettings().deviceId; $('camera').replaceChildren(...(await listCameras()).map(d => new Option(d.label || say('camera'), d.deviceId, false, d.deviceId === used)));
@@ -91,8 +96,8 @@ $('now').onclick = async () => {
   const file = await c.convertToBlob({ type: 'image/jpeg', quality: .95 }); $('shoot').close(); arrived(file);
 };
 const THEN = {
-  home: async f => { await accept(f); returnTo = null; remember({ step: 0, part: 0, done: 0, begun: false }); show('adapt'); },
-  base: async f => { await accept(f); remember({ step: 0, part: 0, done: 0 }); show('guided'); },
+  home: async f => { await accept(f); returnTo = null; remember({ step: STEPS.length - 1, part: 0, done: 0, begun: false, based: false }); show('adapt'); }, // the finished look first
+  base: async f => { await accept(f); remember({ step: 0, part: 0, done: 0, based: true }); show('guided'); },
   step: async f => { await accept(f); remember({ done: st.step + 1 }); goTo(st.step + 1); },
   before: async f => { await accept(f); remember({ done: st.step }); showPart(); ask(say('beforeDone'), [[say('ok'), restart]]); },
   check: f => inspect(f),
@@ -118,22 +123,38 @@ function region(P, side, over = 1.02, below = .5) {
   const o = EYES[side], w = widthOf(P, o), dir = Math.sign(P[o.e][0] - P[o.i][0]);
   return { cx: P[o.i][0] + dir * w * .76, top: (P[o.e][1] + P[o.i][1]) / 2 - over * w, width: w * 2.65, height: (over + below) * w };
 }
-function paint(c, side, what, W, over, below) {
-  const names = side === 'both' ? ['right', 'left'] : [side], q = P.map(frameTo(c, photo, region(P, side, over, below), W)), frames = names.map(n => frameOf(q, n));
-  frames.forEach((t, k) => {
-    const ad = adapter(recipe, t, moves[names[k]]);
-    if (what === 'result') simulate(c, recipe, STEPS.slice(Math.min(st.done, st.step), st.step + 1), t, ad);
-    if (what === 'guide') guide(c, STEPS[st.step], t, ad);
-  });
+let booth; // the make-up outside the eyes, on a still picture
+function dress(c, q, parts) {
+  try {
+    if (!booth || booth.g.isContextLost()) booth = new TryOn; booth.wear(pigment, parts); booth.skin = null;
+    c.drawImage(booth.draw(q, c.canvas.width, c.canvas.height, skinOf(photo, P), parts.includes('base')), 0, 0);
+  } catch (e) { console.error(e); } // without WebGL the eyes and the guide still work
+}
+/** Draws the photo with the given steps on it. where: 'right', 'left' or 'both' eyes, or 'face', 'nose', 'mouth', 'brow'. */
+function compose(c, where, W, steps, over, below) {
+  const eyesOnly = where === 'both' || EYES[where], q = P.map(frameTo(c, photo, eyesOnly ? region(P, where, over, below) : squareOf(P, where, st.eye), W));
+  const names = EYES[where] ? [where] : ['right', 'left'], frames = names.map(n => frameOf(q, n)), parts = new Set(steps.flatMap(s => s.shapes).map(f => f.part).filter(Boolean));
+  let eyes = steps.filter(s => s.lashes || s.shapes.some(f => !f.part)); if (where === 'mouth') eyes = [];
+  if (where === 'face' && eyes.some(s => s.lashes)) { parts.add('eyes'); eyes = []; } // small in the picture: the ready-made pigment is enough, and quick
+  if (steps.length && st.base && !st.based && !st.done) parts.add('base'); // the photo is still bare, but by now the base is on
+  if (parts.has('base') || parts.has('brows')) parts.add('cover');
+  if (pigment && parts.size) dress(c, q, [...parts]);
+  if (eyes.length) { frames.forEach((t, k) => simulate(c, recipe, eyes, t, adapter(recipe, t, moves[names[k]]))); if (pigment && parts.has('brows')) dress(c, q, ['brows']); } // eyeshadow never covers the brow
+  return { q, frames };
+}
+const soFar = () => STEPS.slice(Math.min(st.done, st.step), st.step);
+function paint(c, where, what, W, over, below) {
+  const p = STEPS[st.step], { q, frames } = compose(c, where, W, what === 'result' ? [...soFar(), p] : [], over, below);
+  if (what === 'guide') { if (p.zone) faceGuide(c, p, q, W / 900, st.eye); else frames.forEach((t, k) => guide(c, p, t, adapter(recipe, t, moves[EYES[where] ? where : ['right', 'left'][k]]))); }
   return frames[0];
 }
 
 // ---------- choosing a look, and trying it on live
 const nameOf = id => say(`look_${id}`);
 $('looks').querySelector('.cards').append(...LOOKS.map(id => {
-  const card = document.createElement('li'), img = Object.assign(new Image, { src: `./looks/${id}.webp`, alt: '' }), name = Object.assign(document.createElement('h2'), { textContent: nameOf(id) }), row = Object.assign(document.createElement('div'), { className: 'row' });
+  const card = document.createElement('li'), pair = Object.assign(document.createElement('div'), { className: 'pair' }), name = Object.assign(document.createElement('h2'), { textContent: nameOf(id) }), row = Object.assign(document.createElement('div'), { className: 'row' });
   row.append(Object.assign(document.createElement('button'), { textContent: say('tryIt'), ariaLabel: `${say('tryIt')}: ${nameOf(id)}`, onclick: () => { trying = id; show('fitting'); } }), Object.assign(document.createElement('button'), { className: 'main', textContent: say('choosesIt'), ariaLabel: `${say('choosesIt')}: ${nameOf(id)}`, onclick: () => choose(id) }));
-  card.append(img, name, row); return card;
+  pair.append(...['photo', 'chart'].map(k => Object.assign(new Image, { src: `./looks/${id}-${k}.webp`, alt: say(k), loading: 'lazy' }))); card.append(pair, name, row); return card;
 }));
 async function choose(id) {
   if (st.begun && id === st.look) return show('guided');
@@ -163,14 +184,14 @@ $('pick').onclick = () => choose(trying); $('others').onclick = $('toLooks').onc
 let side = 'both', shown = 'result', t, held = null;
 const ad = () => adapter(recipe, t, moves[side]), handles = () => side === 'both' || shown !== 'guide' ? [] : STEPS[st.step].handles;
 function drawBoard() {
-  const c = ctx('board'); t = paint(c, side, shown, 1080); const s = t.w / 300;
+  const c = ctx('board'); t = paint(c, STEPS[st.step].zone ? 'face' : side, shown, 1080); const s = t.w / 300;
   for (const h of handles()) for (const [col, l] of [['#111', 9], ['#5fd0ff', 5]]) { c.beginPath(); c.arc(...t.px(ad()(h)), 24 * s, 0, 7); c.strokeStyle = col; c.lineWidth = l * s; c.stroke(); }
 }
 function showAdapt() {
-  $('name').textContent = `${st.step + 1}. ${STEPS[st.step].title}`;
+  $('name').textContent = `${st.step + 1}. ${STEPS[st.step].title}`; $('sides').hidden = $('together').hidden = $('original').hidden = !!STEPS[st.step].zone; // only the eye shapes can be moved by hand
   all('[data-view]').forEach(b => b.ariaPressed = b.dataset.view === shown); all('[data-side]').forEach(b => b.ariaPressed = b.dataset.side === side);
   [...$('steps').children].forEach((b, k) => b.ariaPressed = k === st.step);
-  $('help').textContent = say(shown !== 'guide' || side === 'both' ? 'pickEye' : handles().length ? 'dragDots' : 'followsOthers');
+  $('help').textContent = say(STEPS[st.step].zone ? 'followsFace' : shown !== 'guide' || side === 'both' ? 'pickEye' : handles().length ? 'dragDots' : 'followsOthers');
   drawBoard();
 }
 all('[data-view]').forEach(b => b.onclick = () => { shown = b.dataset.view; showAdapt(); });
@@ -214,15 +235,16 @@ const readScreen = () => st.screen === 'guided' ? readPart() : ['looks', 'home',
 const hasBefore = () => st.done === st.step;
 function showPart() {
   const p = STEPS[st.step], parts = partsOf(p); st.part = Math.max(0, Math.min(st.part, parts.length - 1)); const final = st.part === parts.length - 1;
-  $('heading').textContent = p.title; $('where').textContent = say('stepOf', { n: st.step + 1, total: STEPS.length, eye: say(st.eye) });
-  [$('label').textContent, $('sentence').textContent] = parts[st.part]; $('sentence').classList.toggle('long', parts[st.part][1].length > 70); $('one').scrollTop = 0;
+  $('heading').textContent = p.title; const sided = !p.zone || p.zone === 'brow'; $('other').hidden = !sided;
+  $('where').textContent = say(p.zone ? 'stepOfFace' : 'stepOf', { n: st.step + 1, total: STEPS.length, eye: say(st.eye) });
+  [$('label').textContent, $('sentence').textContent] = parts[st.part]; $('sentence').classList.toggle('long', parts[st.part][1].length > (st.part === parts.length - 1 ? 40 : 70)); $('one').scrollTop = 0;
   $('dots').replaceChildren(...parts.map((_, k) => Object.assign(document.createElement('i'), { className: k <= st.part ? 'on' : '' })));
-  $('previous').disabled = !st.step; $('burn').hidden = $('snap').hidden = !final;
+  $('previous').disabled = !st.step; $('burn').hidden = !final || !!p.zone; $('snap').hidden = !final;
   $('next').firstElementChild.textContent = !final ? say('next') : st.step < STEPS.length - 1 ? say('goStep', { n: st.step + 2 }) : say('finish');
   $('check').hidden = p.id !== 'liner' || (st.part ? st.part !== parts.length - 2 || !hasBefore() : hasBefore()); $('check').textContent = say(hasBefore() ? 'check' : 'before');
   $('toggleFull').textContent = say(view === 'guide' ? 'result' : 'guide'); $('whole').ariaPressed = whole;
   $('zoom').hidden = $('enlarge').hidden = !still; $('fill').hidden = still || !document.fullscreenEnabled; $('look').ariaPressed = still; // iPhones do not offer full screen
-  if (still) paint(ctx('zoom'), st.eye, 'result', 1080, ...SQUARE); if ($('full').open) showFull();
+  if (still) paint(ctx('zoom'), p.zone ?? st.eye, 'result', 1080, ...SQUARE); if ($('full').open) showFull();
 }
 
 // ---------- the move, played on the photo before the live mirror
@@ -232,19 +254,19 @@ function closeClip() { stopClip?.(); stopClip = null; $('clip').hidden = true; }
 function clip() {
   closeClip(); const p = STEPS[st.step], m = p.moves[st.part - 1]; if (!m || !photo) return false;
   const picture = done => {
-    const key = JSON.stringify([st.eye, st.step, st.done, moves, done.marks, done.shapes.map(f => p.shapes.indexOf(f)), !!done.lashes]); if (ready.has(key)) return ready.get(key);
-    const c = document.createElement('canvas').getContext('2d', { willReadFrequently: true }), q = P.map(frameTo(c, photo, region(P, st.eye, ...SQUARE), 512)), t = frameOf(q, st.eye), ad = adapter(recipe, t, moves[st.eye]);
-    simulate(c, recipe, [...STEPS.slice(Math.min(st.done, st.step), st.step), done], t, ad); done.marks.forEach(x => mark(c, x, t, ad)); const out = { c: c.canvas, t, ad }; if (ready.size > 2) ready.delete(ready.keys().next().value); ready.set(key, out); return out;
+    const key = JSON.stringify([st.eye, st.step, st.done, st.base, st.based, moves, done.marks, done.shapes.map(f => p.shapes.indexOf(f)), !!done.lashes]); if (ready.has(key)) return ready.get(key);
+    const c = document.createElement('canvas').getContext('2d', { willReadFrequently: true }), { q, frames: [t] } = compose(c, p.zone ?? st.eye, 512, [...soFar(), done], ...SQUARE), fit = x => p.zone ? onFace(x, q, st.eye) : { move: x, t, ad: adapter(recipe, t, moves[st.eye]) };
+    for (const x of done.marks) { const f = fit(x); mark(c, f.move, f.t, f.ad); } const out = { c: c.canvas, ...fit(m) }; if (ready.size > 2) ready.delete(ready.keys().next().value); ready.set(key, out); return out;
   };
   const wait = setTimeout(() => { // painting the two pictures takes a moment: the new sentence shows first
     const from = picture(after(p, st.part - 1)), to = m.paints || m.lashes ? picture(after(p, st.part)).c : null, f = $('film'); f.width = from.c.width; f.height = from.c.height;
-    f.getContext('2d').drawImage(from.c, 0, 0); $('clip').hidden = false; stopClip = play(f.getContext('2d'), { from: from.c, to, move: m, t: from.t, ad: from.ad }, closeClip);
+    f.getContext('2d').drawImage(from.c, 0, 0); $('clip').hidden = false; stopClip = play(f.getContext('2d'), { from: from.c, to, move: from.move, t: from.t, ad: from.ad }, closeClip);
   }, 40); stopClip = () => clearTimeout(wait); return true;
 }
 $('clip').onclick = closeClip;
 setInterval(() => { const v = mirror.video; $('stats').textContent = mirror.stream && v.videoWidth ? say('stats', { w: v.videoWidth, h: v.videoHeight, turn: st.turn ? say('turned', { n: st.turn }) : '', fps: Math.round(mirror.fps) }) : ''; }, 2000);
 function showFull() {
-  const t = paint(ctx('giant'), st.eye, view, 1440), p = STEPS[st.step], ad = adapter(recipe, t, moves[st.eye]);
+  const p = STEPS[st.step], t = paint(ctx('giant'), p.zone ?? st.eye, view, 1440); if (p.zone) { $('scroll').scrollLeft = ($('giant').clientWidth - $('scroll').clientWidth) / 2; return; } const ad = adapter(recipe, t, moves[st.eye]);
   const x = [...p.shapes.flatMap(f => f.points), ...(p.line ?? [])].map(q => t.px(ad(q))[0]), r = $('scroll'); // opens centred on the step
   r.scrollLeft = (Math.min(...x) + Math.max(...x)) / 2 / 1440 * $('giant').clientWidth - r.clientWidth / 2;
 }
@@ -313,7 +335,7 @@ function show(name) {
   if (name === 'adapt') showAdapt();
   if (name === 'guided') { still = false; showPart(); if (!mirror.stream) restart(); }
   readScreen(); if (name === 'guided') clip();
-  if (name === 'end') paint(ctx('final'), 'both', 'photo', 1080);
+  if (name === 'end') paint(ctx('final'), 'face', 'photo', 1080);
 }
 
 // ---------- resuming: with a make-up in progress the person chooses, instead of being thrown back into it
@@ -327,5 +349,5 @@ if (!found) show('looks');
 else {
   const to = START.includes(wasAt) ? 'guided' : wasAt; $('resume').hidden = false; st.screen = 'resume'; all('.path').forEach(b => b.hidden = false);
   $('wasAt').textContent = say('wasAt', { title: titleOf(to) }); $('carryOn').textContent = say('carryOn'); $('carryOn').onclick = () => show(to);
-  paint(ctx('sofar'), 'both', 'result', 1080);
+  paint(ctx('sofar'), 'face', 'result', 1080);
 }

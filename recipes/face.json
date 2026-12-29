@@ -1,0 +1,477 @@
+{
+ "before": [
+  {
+   "id": "contour",
+   "zone": "face",
+   "shapes": [
+    {
+     "part": "cheeks"
+    },
+    {
+     "part": "temples"
+    },
+    {
+     "part": "jaw"
+    },
+    {
+     "part": "lipShade"
+    }
+   ],
+   "moves": [
+    {
+     "kind": "strokes",
+     "on": [
+      [93, 147, 187],
+      [323, 376, 411]
+     ],
+     "size": 0.3,
+     "times": 6,
+     "paints": [0]
+    },
+    {
+     "kind": "strokes",
+     "on": [
+      [127, 162, 21, 54, 103],
+      [356, 389, 251, 284, 332]
+     ],
+     "size": 0.25,
+     "times": 7,
+     "paints": [1]
+    },
+    {
+     "kind": "strokes",
+     "on": [
+      [58, 172, 136, 150, 149],
+      [288, 397, 365, 379, 378]
+     ],
+     "size": 0.22,
+     "times": 7,
+     "paints": [2, 3]
+    },
+    {
+     "kind": "pats",
+     "on": [
+      [93, 147, 187],
+      [323, 376, 411]
+     ],
+     "size": 0.3,
+     "times": 8
+    }
+   ],
+   "text": {
+    "en": {
+     "title": "Face contour",
+     "tool": "Angled brush, then a sponge",
+     "product": "Cream contour, two or three shades darker than your base",
+     "how": [
+      "Draw the shadow under the cheekbone, from the ear towards the mouth.",
+      "Darken the temples and the edge of the forehead.",
+      "Follow the jaw, from below the ear to the chin.",
+      "Blend upwards by dabbing, without dragging."
+     ],
+     "stop": "When you see the shadow but not the line.",
+     "mistake": "Stop the shadow halfway along the cheek."
+    },
+    "it": {
+     "title": "Contouring del viso",
+     "tool": "Pennello angolato, poi spugnetta",
+     "product": "Contouring in crema, due o tre toni più scuro della base",
+     "how": [
+      "Traccia l’ombra sotto lo zigomo, dall’orecchio verso la bocca.",
+      "Scurisci le tempie e il bordo della fronte.",
+      "Segui la mandibola, da sotto l’orecchio al mento.",
+      "Sfuma verso l’alto a tocchi, senza trascinare."
+     ],
+     "stop": "Quando vedi l’ombra ma non la riga.",
+     "mistake": "Ferma l’ombra a metà guancia."
+    }
+   }
+  },
+  {
+   "id": "nose",
+   "zone": "nose",
+   "shapes": [
+    {
+     "part": "noseSides"
+    },
+    {
+     "part": "noseBridge"
+    }
+   ],
+   "moves": [
+    {
+     "kind": "strokes",
+     "on": [
+      [193, 122, 196, 236, 134],
+      [417, 351, 419, 456, 363]
+     ],
+     "size": 0.14,
+     "times": 5,
+     "paints": [0]
+    },
+    {
+     "kind": "strokes",
+     "on": [
+      [168, 6, 197, 195, 5]
+     ],
+     "size": 0.14,
+     "times": 4,
+     "paints": [1]
+    },
+    {
+     "kind": "circles",
+     "on": [
+      [193, 122, 196, 236, 134],
+      [417, 351, 419, 456, 363]
+     ],
+     "size": 0.12
+    }
+   ],
+   "text": {
+    "en": {
+     "title": "Nose",
+     "tool": "Small blending brush",
+     "product": "Dark contour and pale concealer",
+     "how": [
+      "Draw a thin straight line down each side of the nose.",
+      "Draw one narrow pale line down the middle.",
+      "Blend the dark lines outwards only."
+     ],
+     "stop": "When the lines are soft and the middle stays pale.",
+     "mistake": "Lines far apart make the nose look wider."
+    },
+    "it": {
+     "title": "Naso",
+     "tool": "Pennellino da sfumatura",
+     "product": "Contouring scuro e correttore chiaro",
+     "how": [
+      "Traccia una linea sottile e dritta su ogni lato del naso.",
+      "Traccia una linea chiara e stretta al centro.",
+      "Sfuma le linee scure solo verso l’esterno."
+     ],
+     "stop": "Quando le linee sono morbide e il centro resta chiaro.",
+     "mistake": "Linee troppo distanti allargano il naso."
+    }
+   }
+  },
+  {
+   "id": "light",
+   "zone": "face",
+   "shapes": [
+    {
+     "part": "underEyes"
+    },
+    {
+     "part": "forehead"
+    },
+    {
+     "part": "chin"
+    }
+   ],
+   "moves": [
+    {
+     "kind": "pats",
+     "on": [
+      [232, 230, 118, 101, 142],
+      [452, 450, 347, 330, 371]
+     ],
+     "size": 0.3,
+     "times": 8,
+     "paints": [0]
+    },
+    {
+     "kind": "pats",
+     "on": [
+      [108, 151, 337, 9]
+     ],
+     "size": 0.4,
+     "times": 7,
+     "paints": [1, 2]
+    },
+    {
+     "kind": "pats",
+     "on": [
+      [151, 9, 101, 50, 200],
+      [151, 9, 330, 280, 200]
+     ],
+     "size": 0.3,
+     "times": 8
+    }
+   ],
+   "text": {
+    "en": {
+     "title": "Highlights and powder",
+     "tool": "Damp sponge, then a powder puff",
+     "product": "Concealer one or two shades paler than your base, and powder",
+     "how": [
+      "Pat pale concealer in a triangle under each eye.",
+      "Add light to the middle of the forehead and the chin.",
+      "Set everything with powder, pressing it in."
+     ],
+     "stop": "When light and base melt together and nothing shines.",
+     "mistake": "Go easy on powder under the eyes: it shows creases."
+    },
+    "it": {
+     "title": "Luci e cipria",
+     "tool": "Spugnetta umida, poi piumino",
+     "product": "Correttore uno o due toni più chiaro della base, e cipria",
+     "how": [
+      "Picchietta correttore chiaro a triangolo sotto gli occhi.",
+      "Porta luce al centro della fronte e sul mento.",
+      "Fissa tutto con la cipria, premendo."
+     ],
+     "stop": "Quando luce e base si fondono e nulla è lucido.",
+     "mistake": "Poca cipria sotto gli occhi: segna le pieghe."
+    }
+   }
+  },
+  {
+   "id": "brows",
+   "zone": "brow",
+   "shapes": [
+    {
+     "part": "brows"
+    }
+   ],
+   "dots": [
+    [107, 105, 46],
+    [336, 334, 276]
+   ],
+   "moves": [
+    {
+     "kind": "dots",
+     "on": [
+      [107, 105, 46],
+      [336, 334, 276]
+     ],
+     "mark": [105, 66, 46]
+    },
+    {
+     "kind": "strokes",
+     "on": [
+      [55, 65, 52, 53, 46],
+      [285, 295, 282, 283, 276]
+     ],
+     "mark": [105, 66, 46]
+    },
+    {
+     "kind": "strokes",
+     "on": [
+      [107, 66, 105, 63, 70],
+      [336, 296, 334, 293, 300]
+     ],
+     "size": 0.2,
+     "times": 10,
+     "paints": [0]
+    },
+    null
+   ],
+   "text": {
+    "en": {
+     "title": "Brows",
+     "tool": "Thin angled brush",
+     "product": "Brow pomade or pencil: {brows}",
+     "how": [
+      "Mark the start, the highest point and the tail.",
+      "Join the dots along the lower edge.",
+      "Fill in with short strokes, like hairs.",
+      "Draw the other brow, then compare them."
+     ],
+     "stop": "When both arches are at the same height.",
+     "mistake": "Keep the start light and the tail darker."
+    },
+    "it": {
+     "title": "Sopracciglia",
+     "tool": "Pennellino angolato sottile",
+     "product": "Pomata o matita per sopracciglia: {brows}",
+     "how": [
+      "Segna l’inizio, il punto più alto e la coda.",
+      "Unisci i punti lungo il bordo basso.",
+      "Riempi con tratti corti, come peli.",
+      "Disegna l’altro sopracciglio e confrontali."
+     ],
+     "stop": "Quando i due archi sono alla stessa altezza.",
+     "mistake": "Inizio leggero, coda più scura."
+    }
+   }
+  }
+ ],
+ "after": [
+  {
+   "id": "blush",
+   "zone": "face",
+   "shapes": [
+    {
+     "part": "blush"
+    }
+   ],
+   "moves": [
+    null,
+    {
+     "kind": "pats",
+     "on": [
+      [205, 50, 123],
+      [425, 280, 352]
+     ],
+     "size": 0.5,
+     "times": 8,
+     "paints": [0]
+    },
+    {
+     "kind": "circles",
+     "on": [
+      [205, 50, 123],
+      [425, 280, 352]
+     ],
+     "size": 0.3
+    }
+   ],
+   "text": {
+    "en": {
+     "title": "Blush",
+     "tool": "Soft rounded brush",
+     "product": "Powder blush: {blush}",
+     "how": [
+      "Smile to find the top of your cheeks.",
+      "Pat the blush above the shadow, towards the temple.",
+      "Soften the edge with a clean brush, in circles."
+     ],
+     "stop": "When shadow and blush melt together.",
+     "mistake": "Add a little at a time: it is hard to remove."
+    },
+    "it": {
+     "title": "Fard",
+     "tool": "Pennello morbido e tondo",
+     "product": "Fard in polvere: {blush}",
+     "how": [
+      "Sorridi per trovare la parte alta delle guance.",
+      "Picchietta il fard sopra l’ombra, verso la tempia.",
+      "Ammorbidisci il bordo a cerchi, con un pennello pulito."
+     ],
+     "stop": "Quando ombra e fard si fondono.",
+     "mistake": "Poco alla volta: toglierlo è difficile."
+    }
+   }
+  },
+  {
+   "id": "lipline",
+   "zone": "mouth",
+   "shapes": [
+    {
+     "part": "lipLine"
+    }
+   ],
+   "dots": [
+    [37, 0, 267]
+   ],
+   "moves": [
+    {
+     "kind": "dots",
+     "on": [
+      [37, 0, 267]
+     ],
+     "mark": [70, 25, 30]
+    },
+    {
+     "kind": "strokes",
+     "on": [
+      [0, 37, 39, 40, 185, 61],
+      [0, 267, 269, 270, 409, 291]
+     ],
+     "mark": [70, 25, 30]
+    },
+    {
+     "kind": "strokes",
+     "on": [
+      [61, 146, 91, 181, 84, 17],
+      [291, 375, 321, 405, 314, 17]
+     ],
+     "size": 0.35,
+     "times": 7,
+     "paints": [0]
+    }
+   ],
+   "text": {
+    "en": {
+     "title": "Lip outline",
+     "tool": "Sharp lip pencil",
+     "product": "Lip pencil: {liner}",
+     "how": [
+      "Mark the bow of the upper lip with 3 dots.",
+      "From the middle, go down towards each corner.",
+      "Close the lower edge, just outside the lip."
+     ],
+     "stop": "When both sides match.",
+     "mistake": "Go only a little outside: past 2 millimetres it shows."
+    },
+    "it": {
+     "title": "Contorno labbra",
+     "tool": "Matita labbra appuntita",
+     "product": "Matita labbra: {liner}",
+     "how": [
+      "Segna l’arco del labbro superiore con 3 puntini.",
+      "Dal centro scendi verso ogni angolo.",
+      "Chiudi il bordo basso, appena fuori dal labbro."
+     ],
+     "stop": "Quando i due lati sono uguali.",
+     "mistake": "Esci di poco: oltre 2 millimetri si nota."
+    }
+   }
+  },
+  {
+   "id": "lips",
+   "zone": "mouth",
+   "shapes": [
+    {
+     "part": "lips"
+    }
+   ],
+   "moves": [
+    {
+     "kind": "strokes",
+     "on": [
+      [40, 37, 267, 270, 321, 314, 84, 91]
+     ],
+     "size": 0.3,
+     "times": 10,
+     "paints": [0]
+    },
+    {
+     "kind": "circles",
+     "on": [
+      [61, 91, 84, 17],
+      [291, 321, 314, 17]
+     ],
+     "size": 0.15
+    },
+    null
+   ],
+   "text": {
+    "en": {
+     "title": "Lipstick",
+     "tool": "Lip brush",
+     "product": "Lipstick: {lips}",
+     "how": [
+      "Fill in, starting from the middle.",
+      "Blend the lipstick into the pencil.",
+      "Press on a tissue, then add a second coat."
+     ],
+     "stop": "When pencil and lipstick melt together.",
+     "mistake": "Check your teeth before you finish."
+    },
+    "it": {
+     "title": "Rossetto",
+     "tool": "Pennellino per labbra",
+     "product": "Rossetto: {lips}",
+     "how": [
+      "Riempi partendo dal centro.",
+      "Sfuma il rossetto sulla matita.",
+      "Premi una velina, poi ripassa."
+     ],
+     "stop": "Quando matita e rossetto si fondono.",
+     "mistake": "Controlla i denti prima di finire."
+    }
+   }
+  }
+ ]
+}

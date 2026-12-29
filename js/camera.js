@@ -1,9 +1,9 @@
-// If the chosen camera is unplugged, use whichever there is.
-export async function openCamera(id) {
+// If the chosen camera is unplugged, use whichever there is. sharp: for a photo, as many pixels as there are.
+export async function openCamera(id, sharp) {
   const video = { width: { ideal: 3840 }, height: { ideal: 2160 }, frameRate: { ideal: 30, min: 20 } };
   const ask = v => navigator.mediaDevices.getUserMedia({ audio: false, video: v });
   if (id) try { return await ask({ ...video, deviceId: { exact: id } }); } catch (e) { if (!['OverconstrainedError', 'NotFoundError'].includes(e.name)) throw e; }
-  return ask({ width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 30 }, facingMode: 'user' });
+  return ask({ width: { ideal: sharp ? 3840 : 1920 }, height: { ideal: sharp ? 2160 : 1080 }, frameRate: { ideal: 30 }, facingMode: 'user' });
 }
 // Camera names are visible only after permission is given.
 export const listCameras = async () => (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput' && d.deviceId);
