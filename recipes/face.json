@@ -96,14 +96,17 @@
     },
     {
      "part": "noseBridge"
+    },
+    {
+     "part": "noseTip"
     }
    ],
    "moves": [
     {
      "kind": "strokes",
      "on": [
-      [193, 122, 196, 236, 134],
-      [417, 351, 419, 456, 363]
+      [193, 122, 196, 3, 51, 45],
+      [417, 351, 419, 248, 281, 275]
      ],
      "size": 0.14,
      "times": 5,
@@ -112,17 +115,17 @@
     {
      "kind": "strokes",
      "on": [
-      [168, 6, 197, 195, 5]
+      [168, 6, 197, 195, 5, 4]
      ],
      "size": 0.14,
      "times": 4,
-     "paints": [1]
+     "paints": [1, 2]
     },
     {
      "kind": "circles",
      "on": [
-      [193, 122, 196, 236, 134],
-      [417, 351, 419, 456, 363]
+      [193, 122, 196, 3, 51, 45],
+      [417, 351, 419, 248, 281, 275]
      ],
      "size": 0.12
     }
@@ -134,7 +137,7 @@
      "product": "Dark contour and pale concealer",
      "how": [
       "Draw a thin straight line down each side of the nose.",
-      "Draw one narrow pale line down the middle.",
+      "Draw one narrow pale line down the middle, then a dot on the tip.",
       "Blend the dark lines outwards only."
      ],
      "stop": "When the lines are soft and the middle stays pale.",
@@ -146,7 +149,7 @@
      "product": "Contouring scuro e correttore chiaro",
      "how": [
       "Traccia una linea sottile e dritta su ogni lato del naso.",
-      "Traccia una linea chiara e stretta al centro.",
+      "Traccia una linea chiara e stretta al centro, poi un punto sulla punta.",
       "Sfuma le linee scure solo verso l’esterno."
      ],
      "stop": "Quando le linee sono morbide e il centro resta chiaro.",

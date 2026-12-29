@@ -6,6 +6,7 @@ import { COLUMNS, Drawn, OVAL, PARTS, SKIN } from './face.js';
 const EDGES = FaceLandmarker.FACE_LANDMARKS_TESSELATION; // three consecutive edges make a triangle; open eyes and mouth are holes
 export const TRIANGLES = Uint16Array.from({ length: EDGES.length }, (_, k) => EDGES[k].start);
 const BEARD = [132, 58, 172, 136, 150, 149, 176, 148, 152, 377, 400, 378, 379, 365, 397, 288, 361, 411, 426, 327, 2, 98, 206, 187];
+const NOSTRILS = [49, 129, 98, 97, 2, 326, 327, 358, 279, 5]; // the cover for the moustache must not wipe out the base of the nose
 const JAW = [172, 136, 150, 149, 176, 148, 152, 377, 400, 378, 379, 365, 397]; // the mesh ends here, the beard does not: two more rows of points carry the foundation under the chin
 const EDGE = new Set(OVAL.filter(k => ![...JAW, 58, 132, 288, 361].includes(k))); // towards the hair the foundation fades out
 const ROWS = [[.03, .9, .8], [.095, 0, .7]]; // how far down (in face heights), how thick, how much in the shade of the chin
@@ -13,8 +14,8 @@ const ROWS = [[.03, .9, .8], [.095, 0, .7]]; // how far down (in face heights), 
 const VERTEX = `attribute vec2 at, uv; attribute vec4 tone; varying vec2 t; varying vec4 skin; uniform vec2 size; void main() { t = uv; skin = tone; gl_Position = vec4(at / size * vec2(2., -2.) + vec2(-1., 1.), 0., 1.); }`;
 // First the foundation, in the person's own skin colour as lit at that point: always over the brows, over the beard too if asked. Then contouring, dark and pale. Then the pigment, as bright as the room.
 const FRAGMENT = `precision mediump float; varying vec2 t; varying vec4 skin; uniform sampler2D paint, cover, relief; uniform float light, amount, base, drawn; // drawn: 0 for what covers the natural features, 1 for what is painted over them
-void main() { vec4 p = texture2D(paint, t); vec4 q = texture2D(cover, t); float c = max(q.r * .85, q.a * base) * skin.a * amount * (1. - drawn), a = p.a * amount * drawn; vec3 s = min(skin.rgb * mix(1., texture2D(relief, t).r * 2., .5), 1.); float d = q.g * .8 * skin.a * amount * drawn, l = q.b * .65 * skin.a * amount * drawn;
-  vec4 o = vec4(s * c, c); o = o * (1. - d) + vec4(skin.rgb * vec3(.56, .43, .37), 1.) * d; o = o * (1. - l) + vec4(min(skin.rgb * 1.32 + .04, 1.), 1.) * l;
+void main() { vec4 p = texture2D(paint, t); vec4 q = texture2D(cover, t); float c = max(q.r * .85, q.a * base) * skin.a * amount * (1. - drawn), a = p.a * amount * drawn; vec3 s = min(skin.rgb * mix(1., texture2D(relief, t).r * 2., .5), 1.); float d = q.g * .8 * skin.a * amount * drawn, l = q.b * .82 * skin.a * amount * drawn;
+  vec4 o = vec4(s * c, c); o = o * (1. - d) + vec4(skin.rgb * vec3(.6, .45, .37), 1.) * d; o = o * (1. - l) + vec4(min(skin.rgb * 1.32 + .04, 1.), 1.) * l;
   gl_FragColor = o * (1. - a) + vec4(min(p.rgb * light, 1.) * amount * drawn, a); }`;
 
 export class TryOn {
@@ -36,12 +37,12 @@ export class TryOn {
     // Four masks in one picture: brows (red), dark and pale contouring (green, blue), foundation, thick on the beard and thin elsewhere (alpha).
     const M = Math.round(W * .1), layer = draw => { const c = Object.assign(document.createElement('canvas'), { width: W + 2 * M, height: H + 2 * M }).getContext('2d'); c.translate(M, M); c.lineJoin = 'round'; draw(c); return c.getImageData(M, M, W, H); }; // with a margin, or the blur would thin out the jaw
     const area = (c, list, grow) => { c.lineWidth = W * grow; c.beginPath(); list.forEach((k, i) => i ? c.lineTo(...at(k)) : c.moveTo(...at(k))); c.closePath(); c.fill(); if (grow) c.stroke(); };
-    const paint = (c, name, force) => { const f = PARTS[name]; c.lineCap = 'round'; c.filter = `blur(${W * (f.line && f.line < .06 ? .011 : f.tone === 'paint' ? .015 : f.tone === 'dark' ? .042 : .028)}px)`; c.globalAlpha = force; // without filter (Safari) the edges are just harder
+    const paint = (c, name, force) => { const f = PARTS[name]; c.lineCap = 'round'; c.filter = `blur(${W * (name === 'noseBridge' || name === 'noseTip' ? .006 : f.line && f.line < .045 ? .013 : f.tone === 'paint' ? .015 : f.tone === 'dark' ? .042 : .028)}px)`; c.globalAlpha = force; // without filter (Safari) the edges are just harder
       for (const side of f.on) if (side[0] === side[1]) { c.beginPath(); c.arc(...at(side[0]), W * f.line / 2, 0, 7); c.fill(); } else if (f.line) { c.lineWidth = W * f.line; c.beginPath(); side.forEach(k => c.lineTo(...at(k))); c.stroke(); } else area(c, side, f.grow ?? 0); };
     const has = name => !parts || parts.includes(name), chosen = tone => Object.keys(PARTS).filter(k => PARTS[k].tone === tone && has(k));
     const brows = layer(c => has('cover') ? paint(c, 'brows', 1) : 0), [dark, pale] = ['dark', 'pale'].map(tone => layer(c => chosen(tone).forEach(k => paint(c, k, PARTS[k].force))));
-    const base = layer(c => { c.filter = `blur(${W * .02}px)`; c.globalAlpha = .4; area(c, OVAL, 0); c.globalAlpha = .9; area(c, BEARD, .07);
-      c.globalCompositeOperation = 'destination-out'; c.globalAlpha = 1; c.filter = `blur(${W * .006}px)`; area(c, PARTS.lips.on[0], 0); }); // no foundation on the lips
+    const base = layer(c => { c.filter = `blur(${W * .02}px)`; c.globalAlpha = .9; area(c, BEARD, .07); const cut = () => { c.globalCompositeOperation = 'destination-out'; c.globalAlpha = 1; c.filter = `blur(${W * .006}px)`; };
+      cut(); area(c, NOSTRILS, 0); c.globalCompositeOperation = 'source-over'; c.globalAlpha = .4; c.filter = `blur(${W * .02}px)`; area(c, OVAL, 0); cut(); area(c, PARTS.lips.on[0], 0); }); // no foundation on the lips
     for (let k = 0; k < brows.data.length; k += 4) [brows, dark, pale].forEach((m, j) => { base.data[k + j] = m.data[k + 3]; });
     let picture = look.picture; if (parts) { const c = Object.assign(document.createElement('canvas'), { width: W, height: H }).getContext('2d'); c.lineJoin = 'round'; chosen('paint').forEach(k => paint(c, k, 1)); c.filter = 'none'; c.globalAlpha = 1; c.globalCompositeOperation = 'source-in'; c.drawImage(look.picture, 0, 0); picture = c.canvas;
       if (has('brows') && !has('eyes')) { // around the brow the pigment is pale eyeshadow: that belongs to a later step
