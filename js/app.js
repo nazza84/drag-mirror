@@ -5,6 +5,7 @@ import { photoNet } from './net.js';
 import { Mirror } from './mirror.js';
 import { openCamera, listCameras, upright } from './camera.js';
 import { read, hush, localVoice } from './speech.js';
+import { after, mark, play } from './moves.js';
 import { inspectLiner } from './inspect.js';
 import { say, lang, switchLanguage } from './strings.js';
 import * as storage from './storage.js';
@@ -17,8 +18,8 @@ const recipe = await (await fetch('./recipes/purple.json')).json(), STEPS = reci
 const blank = () => ({ right: [], left: [] });
 let moves = { ...blank(), ...storage.readShape() };
 // done: how many steps are already real in the photo; the simulation only adds the later ones.
-let st = { screen: 'home', step: 0, eye: 'left', done: 0, closest: 0, ...storage.readState() };
-let photo = null, P = null, temples = {}, view = 'guide', whole = false;
+let st = { screen: 'home', step: 0, part: 0, begun: false, eye: 'left', done: 0, closest: 0, ...storage.readState() };
+let photo = null, P = null, temples = {}, view = 'guide', whole = false, still = false; // still: the picture of the result instead of the live mirror
 const warnStorage = () => ask(say('noSave'), [[say('ok'), () => {}]]);
 const remember = x => { Object.assign(st, x); try { storage.saveState(st); } catch { warnStorage(); } };
 const wait = x => { $('wait').textContent = x; $('wait').hidden = !x; };
@@ -55,14 +56,14 @@ async function readFace(file) {
   const P = L.map(p => [p.x * bm.width, p.y * bm.height]);
   return { file, bm, P, trouble: problem(bm, P, r.facialTransformationMatrixes[0]) };
 }
-function use({ bm, P: points }) { photo?.close(); photo = bm; P = points; temples = Object.fromEntries(Object.keys(EYES).map(n => [n, frameOf(P, n).temple])); }
+function use({ bm, P: points }) { photo?.close(); ready.clear(); photo = bm; P = points; temples = Object.fromEntries(Object.keys(EYES).map(n => [n, frameOf(P, n).temple])); }
 async function accept(face) { use(face); try { await storage.savePhoto(face.file); } catch { warnStorage(); } }
 
 let purpose, origin;
 const COMPUTER = matchMedia('(hover: hover) and (pointer: fine)').matches; // phones take better photos with their own app, computers have none
-function take(why, from = 'phone') { purpose = why; origin = from; mirror.stop(); if (from === 'phone' && COMPUTER) shoot(); else $(from).click(); }
+function take(why, from = 'phone') { purpose = why; origin = from; closeClip(); mirror.stop(); if (from === 'phone' && COMPUTER) shoot(); else $(from).click(); }
 let session = null, round = 0; const feed = Object.assign(document.createElement('video'), { muted: true, playsInline: true });
-$('turn').onclick = $('turnLive').onclick = () => remember({ turn: ((st.turn ?? 0) + 90) % 360 });
+$('turn').onclick = $('turnLive').onclick = () => { remember({ turn: ((st.turn ?? 0) + 90) % 360 }); $('path').close(); };
 async function shoot() {
   $('shoot').open || $('shoot').showModal(); const mine = ++round; session?.getTracks().forEach(t => t.stop()); session = null; $('now').disabled = true;
   try {
@@ -83,10 +84,10 @@ $('now').onclick = async () => {
   const file = await c.convertToBlob({ type: 'image/jpeg', quality: .95 }); $('shoot').close(); arrived(file);
 };
 const THEN = {
-  home: async f => { await accept(f); remember({ step: 0, done: 0 }); show('adapt'); },
-  base: async f => { await accept(f); remember({ step: 0, done: 0 }); show('guided'); },
-  step: async f => { await accept(f); remember({ done: st.step + 1 }); forward(); },
-  before: async f => { await accept(f); remember({ done: st.step }); showStep(); ask(say('beforeDone'), [[say('ok'), restart]]); },
+  home: async f => { await accept(f); returnTo = null; remember({ step: 0, part: 0, done: 0, begun: false }); show('adapt'); },
+  base: async f => { await accept(f); remember({ step: 0, part: 0, done: 0 }); show('guided'); },
+  step: async f => { await accept(f); remember({ done: st.step + 1 }); goTo(st.step + 1); },
+  before: async f => { await accept(f); remember({ done: st.step }); showPart(); ask(say('beforeDone'), [[say('ok'), restart]]); },
   check: f => inspect(f),
 };
 async function arrived(file) {
@@ -162,47 +163,86 @@ async function restart() {
 }
 function turnOff() { mirror.stop(); if (mirror.closest > st.closest) remember({ closest: mirror.closest }); }
 $('restart').onclick = restart;
-$('change').onclick = async () => ask(say('whichCamera'), (await listCameras()).map(d => [d.label || say('camera'), () => { remember({ camera: d.deviceId }); restart(); }]).concat([[say('cancel'), () => {}]]));
-document.addEventListener('visibilitychange', () => document.hidden ? (turnOff(), hush()) : $('shoot').open || $('report').open || restart());
+$('change').onclick = async () => { $('path').close(); ask(say('whichCamera'), (await listCameras()).map(d => [d.label || say('camera'), () => { remember({ camera: d.deviceId }); restart(); }]).concat([[say('cancel'), () => {}]])); };
+document.addEventListener('visibilitychange', () => document.hidden ? (turnOff(), hush(), closeClip()) : $('shoot').open || $('report').open || restart());
 
-// What is read aloud is the text under the picture: tool, moves, when to stop, typical mistake.
-const sentences = () => [$('heading'), ...$('text').querySelectorAll(':scope > p:not(#stats), li')], readStep = () => instruct(...sentences());
+// Each step is a list of sentences shown one at a time: tool and product, the moves, when to stop, the typical mistake.
+const partsOf = p => [[say('prepare'), `${p.tool}. ${p.product}.`], ...p.how.map((x, k) => [say('moveOf', { n: k + 1, total: p.how.length }), x]), [say('stopAt'), p.stop], [say('careful'), p.mistake]];
+const readPart = () => instruct(...(st.part ? [] : [$('heading')]), $('label'), $('sentence'));
 const showVoice = () => all('[data-voice]').forEach(b => b.textContent = say(`voice_${st.voice}`));
-$('again').onclick = () => { if (!localVoice()) return ask(say('noVoice'), [[say('ok'), () => {}]]); read(sentences()); };
+$('again').onclick = () => { const seen = clip(); if (localVoice()) read([$('sentence')]); else if (!seen) ask(say('noVoice'), [[say('ok'), () => {}]]); };
 all('[data-voice]').forEach(b => b.onclick = () => { remember({ voice: VOICES[(VOICES.indexOf(st.voice) + 1) % 3] }); showVoice(); hush(); readScreen(); }); showVoice();
-const readScreen = () => st.screen === 'guided' ? readStep() : ['home', 'base', 'end'].includes(st.screen) && instruct(...$(st.screen).querySelectorAll('h1, li, p:not(.quiet)'));
-$('text').addEventListener('click', e => { const x = e.target.closest('li, #text > p:not(#stats)'); if (x) read([x]); }); // tap a sentence to hear it again
+const readScreen = () => st.screen === 'guided' ? readPart() : ['home', 'base', 'end'].includes(st.screen) && instruct(...$(st.screen).querySelectorAll('h1, li, p:not(.quiet)'));
 
 const hasBefore = () => st.done === st.step;
-function showStep() {
-  const p = STEPS[st.step];
-  $('heading').textContent = say('stepOf', { n: st.step + 1, total: STEPS.length, title: p.title, eye: say(st.eye) });
-  $('with').textContent = `${p.tool}. ${p.product}.`; $('how').replaceChildren(...p.how.map(x => Object.assign(document.createElement('li'), { textContent: x })));
-  $('stop').textContent = p.stop; $('mistake').textContent = p.mistake; $('text').scrollTop = 0;
-  $('toggle').textContent = $('toggleFull').textContent = say(view === 'guide' ? 'result' : 'guide'); $('whole').ariaPressed = whole;
-  $('check').hidden = p.id !== 'liner'; $('check').textContent = say(hasBefore() ? 'check' : 'before');
-  paint(ctx('zoom'), st.eye, view, 900, .95, .45); if ($('full').open) showFull();
+function showPart() {
+  const p = STEPS[st.step], parts = partsOf(p); st.part = Math.max(0, Math.min(st.part, parts.length - 1)); const final = st.part === parts.length - 1;
+  $('heading').textContent = p.title; $('where').textContent = say('stepOf', { n: st.step + 1, total: STEPS.length, eye: say(st.eye) });
+  [$('label').textContent, $('sentence').textContent] = parts[st.part]; $('sentence').classList.toggle('long', parts[st.part][1].length > 70); $('one').scrollTop = 0;
+  $('dots').replaceChildren(...parts.map((_, k) => Object.assign(document.createElement('i'), { className: k <= st.part ? 'on' : '' })));
+  $('previous').disabled = !st.step; $('burn').hidden = $('snap').hidden = !final;
+  $('next').firstElementChild.textContent = !final ? say('next') : st.step < STEPS.length - 1 ? say('goStep', { n: st.step + 2 }) : say('finish');
+  $('check').hidden = p.id !== 'liner' || (st.part ? st.part !== parts.length - 2 || !hasBefore() : hasBefore()); $('check').textContent = say(hasBefore() ? 'check' : 'before');
+  $('toggleFull').textContent = say(view === 'guide' ? 'result' : 'guide'); $('whole').ariaPressed = whole;
+  $('zoom').hidden = $('enlarge').hidden = !still; $('fill').hidden = still || !document.fullscreenEnabled; $('look').ariaPressed = still; // iPhones do not offer full screen
+  if (still) paint(ctx('zoom'), st.eye, 'result', 1080, ...SQUARE); if ($('full').open) showFull();
 }
+
+// ---------- the move, played on the photo before the live mirror
+const SQUARE = [1.378, 1.272]; // same framing as the live mirror
+let stopClip = null, ready = new Map; // pictures already painted: the end of a move is the start of the next one
+function closeClip() { stopClip?.(); stopClip = null; $('clip').hidden = true; }
+function clip() {
+  closeClip(); const p = STEPS[st.step], m = p.moves[st.part - 1]; if (!m || !photo) return false;
+  const picture = done => {
+    const key = JSON.stringify([st.eye, st.step, st.done, moves, done.marks, done.shapes.map(f => p.shapes.indexOf(f)), !!done.lashes]); if (ready.has(key)) return ready.get(key);
+    const c = document.createElement('canvas').getContext('2d', { willReadFrequently: true }), q = P.map(frameTo(c, photo, region(P, st.eye, ...SQUARE), 512)), t = frameOf(q, st.eye), ad = adapter(recipe, t, moves[st.eye]);
+    simulate(c, recipe, [...STEPS.slice(Math.min(st.done, st.step), st.step), done], t, ad); done.marks.forEach(x => mark(c, x, t, ad)); const out = { c: c.canvas, t, ad }; if (ready.size > 2) ready.delete(ready.keys().next().value); ready.set(key, out); return out;
+  };
+  const wait = setTimeout(() => { // painting the two pictures takes a moment: the new sentence shows first
+    const from = picture(after(p, st.part - 1)), to = m.paints || m.lashes ? picture(after(p, st.part)).c : null, f = $('film'); f.width = from.c.width; f.height = from.c.height;
+    f.getContext('2d').drawImage(from.c, 0, 0); $('clip').hidden = false; stopClip = play(f.getContext('2d'), { from: from.c, to, move: m, t: from.t, ad: from.ad }, closeClip);
+  }, 40); stopClip = () => clearTimeout(wait); return true;
+}
+$('clip').onclick = closeClip;
 setInterval(() => { const v = mirror.video; $('stats').textContent = mirror.stream && v.videoWidth ? say('stats', { w: v.videoWidth, h: v.videoHeight, turn: st.turn ? say('turned', { n: st.turn }) : '', fps: Math.round(mirror.fps) }) : ''; }, 2000);
 function showFull() {
   const t = paint(ctx('giant'), st.eye, view, 1440), p = STEPS[st.step], ad = adapter(recipe, t, moves[st.eye]);
   const x = [...p.shapes.flatMap(f => f.points), ...(p.line ?? [])].map(q => t.px(ad(q))[0]), r = $('scroll'); // opens centred on the step
   r.scrollLeft = (Math.min(...x) + Math.max(...x)) / 2 / 1440 * $('giant').clientWidth - r.clientWidth / 2;
 }
-$('toggle').onclick = $('toggleFull').onclick = () => { view = view === 'guide' ? 'result' : 'guide'; showStep(); };
+$('toggleFull').onclick = () => { view = view === 'guide' ? 'result' : 'guide'; showPart(); };
+$('look').onclick = () => { closeClip(); still = !still; view = 'result'; showPart(); };
 $('enlarge').onclick = () => { $('full').showModal(); showFull(); }; $('close').onclick = () => $('full').close();
-$('fill').hidden = !document.fullscreenEnabled; // iPhones do not offer it
 $('fill').onclick = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {});
-document.addEventListener('fullscreenchange', () => { $('fill').textContent = say(document.fullscreenElement ? 'unfill' : 'fill'); });
-$('whole').onclick = () => { whole = !whole; $('whole').ariaPressed = whole; };
-$('other').onclick = () => { remember({ eye: st.eye === 'right' ? 'left' : 'right' }); showStep(); speak(say('eyeNow', { eye: say(st.eye === 'right' ? 'Right' : 'Left') })); };
-$('back').onclick = () => { if (!st.step) return show('base'); remember({ step: st.step - 1 }); showStep(); readStep(); };
-function forward() { if (st.step === STEPS.length - 1) return show('end'); remember({ step: st.step + 1 }); show('guided'); }
-$('done').onclick = () => ask(say('finished'), [[say('takeAndGo'), () => take('step')], [say('goWithout'), forward], [say('notYet'), () => {}]]);
-$('shape').onclick = () => { returnTo = st.step; side = st.eye; shown = 'guide'; show('adapt'); };
-$('skip').onclick = () => { remember({ step: 0, done: 0 }); show('guided'); }; $('review').onclick = () => show('guided');
+document.addEventListener('fullscreenchange', () => { $('fill').ariaLabel = say(document.fullscreenElement ? 'unfill' : 'fill'); });
+$('whole').onclick = () => { whole = !whole; still = false; closeClip(); $('path').close(); showPart(); };
+$('other').onclick = () => { closeClip(); remember({ eye: st.eye === 'right' ? 'left' : 'right' }); showPart(); speak(say('eyeNow', { eye: say(st.eye === 'right' ? 'Right' : 'Left') })); };
+// All movement goes through here. Going back never undoes anything.
+function goTo(step, part = 0) {
+  returnTo = null; if (step >= STEPS.length) return show('end');
+  remember({ step, part }); show('guided');
+}
+const count = k => partsOf(STEPS[k]).length;
+$('next').onclick = () => st.part < count(st.step) - 1 ? goTo(st.step, st.part + 1) : goTo(st.step + 1);
+$('back').onclick = () => st.part ? goTo(st.step, st.part - 1) : st.step ? goTo(st.step - 1, count(st.step - 1) - 1) : show('base');
+$('previous').onclick = () => goTo(st.step - 1); $('following').onclick = () => goTo(st.step + 1);
+$('snap').onclick = () => take('step');
+$('skip').onclick = () => st.begun ? show('guided') : goTo(0); $('review').onclick = () => show('guided');
+
+const titleOf = name => ({ home: say('firstPhoto'), adapt: say('adaptTitle'), base: say('baseTitle'), guided: `${st.step + 1}. ${STEPS[st.step].title}`, end: say('endTitle') })[name];
+const adapt = () => { if (st.begun) { returnTo ??= st.step; side = st.eye; shown = 'guide'; } show('adapt'); };
+const leaveShape = f => () => { $('path').close(); if (returnTo !== null) { st.step = returnTo; returnTo = null; } f(); };
+all('[data-path]').forEach(b => b.onclick = () => {
+  closeClip(); const here = st.screen, at = returnTo ?? st.step;
+  const item = (n, title, act, current) => { const x = Object.assign(document.createElement('button'), { onclick: leaveShape(act) }); x.append(Object.assign(document.createElement('span'), { textContent: n }), title); if (current) x.ariaCurrent = 'step'; return x; };
+  $('route').replaceChildren(...[['home', () => show('home')], ['adapt', adapt], ['base', () => show('base')]].map(([n, act]) => item('', titleOf(n), act, here === n)), ...STEPS.map((p, k) => item(k + 1, p.title, () => goTo(k), ['guided', 'resume'].includes(here) && at === k)));
+  $('path').showModal(); $('route').querySelector('[aria-current]')?.scrollIntoView({ block: 'center' });
+});
+$('closePath').onclick = () => $('path').close();
+all('[data-restart]').forEach(b => b.onclick = () => ask(say('confirmOver'), [[say('cancel'), () => {}], [say('startOver'), leaveShape(() => { remember({ begun: false }); show('home'); })]]));
 $('erase').onclick = () => ask(say('confirmErase'), [[say('cancel'), () => {}], [say('erase'), async () => { turnOff(); try { await storage.eraseAll(); } catch { return ask(say('eraseFailed'), [[say('ok'), restart]]); } location.reload(); }]]);
-$('new').onclick = () => { returnTo = null; show('home'); };
+$('new').onclick = () => { returnTo = null; remember({ begun: false }); show('home'); };
 
 // ---------- liner check: the photo in use is the one before the liner, the new one shows it applied
 let checked = null;
@@ -227,20 +267,27 @@ $('recheck').onclick = () => { closeReport(); take('check', origin); };
 $('goOn').onclick = () => { closeReport(); const f = checked; checked = null; THEN.step(f); };
 
 function show(name) {
-  if (name !== 'guided') turnOff(); hush();
+  if (name !== 'guided') turnOff(); hush(); closeClip();
   // Halfway adjustments use a temporary step: after closing the page you resume from the path, not from there.
-  if (!(name === 'adapt' && returnTo !== null)) remember({ screen: name }); else st.screen = name;
+  if (!(name === 'adapt' && returnTo !== null)) remember({ screen: name, begun: st.begun || name === 'guided' }); else st.screen = name;
+  all('.path').forEach(b => b.hidden = !photo);
   all('main').forEach(m => m.hidden = m.id !== name); scrollTo(0, 0);
   if (name === 'adapt') showAdapt();
-  if (name === 'guided') { showStep(); if (!mirror.stream) restart(); }
-  readScreen();
+  if (name === 'guided') { still = false; showPart(); if (!mirror.stream) restart(); }
+  readScreen(); if (name === 'guided') clip();
   if (name === 'end') paint(ctx('final'), 'both', 'photo', 1080);
 }
 
-// ---------- resuming
-if (st.screen !== 'home') {
+// ---------- resuming: with a make-up in progress the person chooses, instead of being thrown back into it
+const wasAt = st.screen === 'resume' ? 'guided' : st.screen; let found = false; st.begun ||= ['guided', 'end'].includes(wasAt);
+if (wasAt !== 'home' || st.begun) {
   wait(say('resuming'));
-  try { const f = await readFace(await storage.readPhoto()); if (!f.P) throw 0; use(f); } catch { st.screen = 'home'; }
+  try { const f = await readFace(await storage.readPhoto()); if (!f.P) throw 0; use(f); found = true; } catch { st.screen = 'home'; }
   wait('');
 }
-show(st.screen);
+if (!found) show('home');
+else {
+  const to = wasAt === 'home' ? 'guided' : wasAt; $('resume').hidden = false; st.screen = 'resume'; all('.path').forEach(b => b.hidden = false);
+  $('wasAt').textContent = say('wasAt', { title: titleOf(to) }); $('carryOn').textContent = say('carryOn'); $('carryOn').onclick = () => show(to);
+  paint(ctx('sofar'), 'both', 'result', 1080);
+}

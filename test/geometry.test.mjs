@@ -39,6 +39,18 @@ for (const p of recipe.steps) {
   for (const l of ['en', 'it']) { assert.ok(p.text[l].how.length, p.id); for (const k of ['title', 'tool', 'product', 'stop', 'mistake']) assert.ok(p.text[l][k], `${p.id}.${l}.${k}`); }
   for (const f of p.shapes) assert.ok(f.points.length > 2 && f.color.length === 3 && f.finish && f.opacity <= 1, p.id);
 }
+{ // every move has its gesture, and by the end of a step all its colour is on the face
+  const { GESTURES, after } = await import('../js/moves.js');
+  for (const p of recipe.steps) {
+    for (const l of ['en', 'it']) assert.equal(p.moves.length, p.text[l].how.length, p.id);
+    for (const m of p.moves.filter(Boolean)) {
+      const g = GESTURES[m.kind], n = m.times ?? g?.count(m); assert.ok(g && m.along.length > 1, `${p.id} ${m.kind}`);
+      for (let s = 0; s <= 1; s += .01) { const q = g.pose(s, n); assert.ok(q.at >= 0 && q.at <= 1 && q.lift >= 0 && q.lift <= 1, `${m.kind} ${s}`); }
+      for (const k of m.paints ?? []) assert.ok(p.shapes[k], p.id);
+    }
+    const end = after(p, p.moves.length); assert.deepEqual(end.shapes, p.shapes, p.id); assert.equal(end.lashes, p.lashes); assert.equal(after(p, 0).shapes.length, 0);
+  }
+  const lower = recipe.steps.find(p => p.id === 'lower'); assert.deepEqual([1, 2, 3].map(n => after(lower, n).marks.length), [1, 2, 0], 'marks stay until colour covers them'); }
 console.log('geometry and recipe: ok');
 
 { // no line or area ever enters the open eye, whatever the lids and the hand-made changes

@@ -9,6 +9,8 @@ A free, open source guided mirror for drag make-up. It runs in the browser, find
 ## What it does
 
 - **Simulates the look on your photo**, so you can adapt the shape to your eyes before you start.
+- **Shows each move first**, one large sentence at a time: a brush acts it out on your own photo, then the live mirror takes over.
+- **Lets you move freely** back and forth. *All steps* jumps anywhere, and when you reopen the app you choose whether to carry on, pick a step or start over.
 - **Guides you step by step** with a live mirror that zooms in on the eye and shows numbered dots, sharp edges (solid lines) and blended edges (dashed lines).
 - **Reads the instructions aloud**, for anyone who cannot see the screen well up close. The *Voice* button switches between everything, instructions only, and mute.
 - **Works upright and sideways**: the mirror is always a square, and *Full screen* gives it all the room there is (not on iPhone).
@@ -51,10 +53,13 @@ Use products made for the eye area. If something burns or your eye waters, stop 
 | `recipes/purple.json` | The look: shapes in eye widths, colours and texts |
 | `js/geometry.js` | Fits the shapes to a face |
 | `js/render.js` | Simulated make-up and guide drawing |
+| `js/moves.js` | The gestures (dots, strokes, pats, circles) acted out on the photo |
 | `js/mirror.js`, `js/confidence.js` | Live mirror, and how the guide holds on when the eye is covered |
 | `js/glue.js` | Makes the guide move with the skin, by comparing consecutive frames, and recognises the eye when the rest of the face is out of view |
 | `js/align.js`, `js/check.js`, `js/inspect.js` | Liner check |
 | `js/strings.js` | Texts in both languages |
+
+To animate a move, a recipe step lists one entry in `moves` for each sentence in `how`: the gesture (`kind`), the points it runs along (`along`), the brush width (`size`) and the shapes it reveals (`paints`). `null` means there is nothing to show.
 
 Tests need Node.js:
 

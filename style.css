@@ -11,14 +11,24 @@ button{min-height:60px;padding:8px 14px;border:0;border-radius:14px;background:v
 #board{width:calc(100% + 32px);margin:0 -16px;touch-action:pan-y}#final{width:100%}
 #steps{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;margin:12px 0}#steps button{padding:0;min-height:52px}
 label.c{display:flex;gap:12px;align-items:center;min-height:52px}input[type=checkbox]{width:28px;height:28px;accent-color:var(--mark)}
-#guided{height:100dvh;display:flex;flex-direction:column;padding:0 0 env(safe-area-inset-bottom)}
-#guided h1{font-size:23px;margin:8px 14px}#guided nav{margin:8px 10px}
-.frame{position:relative;overflow:hidden}#live{flex:none;width:min(100%,60dvh);aspect-ratio:1;margin:0 auto;background:#777}#live canvas{position:absolute;inset:0;width:100%;height:100%}
-#still{flex:none;border-top:3px solid var(--bg)}#zoom{width:100%;max-height:18dvh;object-fit:cover}
-#text{flex:1 1 0;min-height:0;overflow-y:auto;padding:2px 14px}
-.over{position:absolute;right:8px;bottom:8px;min-height:48px;font-size:17px;background:#1b1b1cdd}.over.start{right:auto;left:8px}.over[aria-pressed=true]{background:var(--mark)}
-#state{position:absolute;inset:8px 8px auto;margin:0;padding:8px 12px;border-radius:12px;background:#1b1b1ce6;font-weight:600}#state:empty{display:none}
-#restart{position:absolute;left:50%;top:55%;transform:translate(-50%,-50%)}
+.i{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.ic{width:60px;padding:0;display:grid;place-items:center;flex:none}button:disabled{opacity:.35;cursor:default}
+.head{display:flex;align-items:center;gap:10px;justify-content:space-between}.head h1,.head h2{margin:8px 0}
+.stack{display:grid;gap:12px;margin:18px 0}.stack button{min-height:68px;font-size:21px}#sofar{width:100%;border-radius:18px}
+/* One sentence at a time, as large as possible: it is read from the mirror, by people who may be short-sighted. */
+#guided{height:100dvh;max-width:none;display:flex;flex-direction:column;padding:0 0 env(safe-area-inset-bottom)}
+#guided .head{padding:8px 10px;text-align:center;flex:none}#guided .head>div{flex:1;min-width:0}#guided h1{font-size:21px;margin:0}#where{margin:0;font-size:17px}
+.frame{position:relative;overflow:hidden}#live{flex:none;width:min(100%,50dvh);aspect-ratio:1;margin:0 auto;background:#777}#live canvas{position:absolute;inset:0;width:100%;height:100%}
+.over{z-index:2;position:absolute;inset:auto 8px 8px;display:flex;justify-content:space-between;gap:6px}.over button{min-height:48px;font-size:17px;background:#1b1b1ce6}.over button:not(.ic){display:flex;align-items:center;gap:8px}.over .ic{width:52px}.over [aria-pressed=true]{background:var(--mark)}
+#clip{z-index:1;position:absolute;inset:0;border-radius:0;padding:0;background:none}#clip span,#state{position:absolute;inset:8px 8px auto;margin:0;padding:8px 12px;border-radius:12px;background:#1b1b1ce6;font-size:18px;font-weight:600;line-height:1.3;text-align:left}#clip span{background:var(--mark);color:#111}#state:empty{display:none}
+#restart{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
+#dots{display:flex;gap:5px;padding:12px 16px 0;flex:none}#dots i{flex:1;height:7px;border-radius:4px;background:#4a4a4d}#dots .on{background:var(--mark)}
+#one{flex:1 1 0;min-height:0;overflow-y:auto;padding:8px 18px;display:flex;flex-direction:column;justify-content:safe center;scrollbar-color:#6a6a6d transparent}
+#label{margin:0;color:var(--mark);font-weight:600}#sentence{margin:4px 0;font-size:31px;line-height:1.2;font-weight:600;text-wrap:pretty}#sentence.long{font-size:26px}#burn{font-size:18px}#one .row{margin:6px 0 0}#one .row:not(:has(:not([hidden]))){display:none}
+.bar{display:flex;gap:8px;padding:8px 10px 10px;flex:none}.bar button{min-height:64px}.bar .ic{width:64px}#next{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;font-size:20px}
+#path{width:min(100vw,560px);max-width:none;height:100dvh;max-height:none;margin:0 0 0 auto;border-radius:0;padding:4px 12px 20px;overflow-y:auto}#path .head{position:sticky;top:-4px;background:var(--bg);padding:6px 0;z-index:1}
+#route{display:grid;gap:6px}#route button{display:flex;align-items:center;gap:12px;text-align:left;min-height:56px}#route span{width:26px;text-align:center;flex:none}#route [aria-current]{background:var(--mark);color:#111}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #wait{position:fixed;inset:auto 16px 24px;margin:0;padding:16px;border-radius:14px;background:var(--mark);color:#111;font-weight:600;text-align:center;z-index:2}
 dialog{border:0;border-radius:18px;background:var(--bg);color:var(--text);width:min(92vw,520px);padding:18px}dialog::backdrop{background:#000b}
 #answers{display:grid;gap:10px;margin-top:14px}
@@ -29,19 +39,19 @@ dialog{border:0;border-radius:18px;background:var(--bg);color:var(--text);width:
 select{flex:1;min-height:52px;padding:0 12px;border:0;border-radius:12px;background:var(--surface);color:var(--text);font:inherit}
 /* The mirror is always a square. Sideways screens: mirror on the left, everything else on the right. */
 @media (orientation:landscape){
- #guided{--side:min(100dvh,62vw);max-width:none;display:grid;grid-template:auto auto minmax(0,1fr) auto/var(--side) minmax(0,1fr);padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left)}
- #live{grid-area:1/1/-1/2;width:var(--side);align-self:center}#guided h1,#still,#text,#guided nav{grid-column:2}#text{max-height:none}#zoom{max-height:34dvh}
+ #guided{--side:min(100dvh,62vw);display:grid;grid-template:auto auto minmax(0,1fr) auto/var(--side) minmax(0,1fr);padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+ #live{grid-area:1/1/-1/2;width:var(--side);align-self:center}#guided>:not(#live){grid-column:2}
+ #resume{max-width:1000px;display:grid;grid-template-columns:1fr 1fr;column-gap:28px;align-content:center;min-height:100dvh}#sofar{grid-row:1/4;align-self:center}.stack{margin:8px 0}
 }
-@media (orientation:landscape) and (max-height:599px){#guided h1{font-size:19px;margin:6px 12px}#guided button{min-height:46px}#guided nav{margin:6px 8px}#text{font-size:18px}}
+@media (orientation:landscape) and (max-height:599px){
+ #guided .head{padding:6px 10px 0}#guided h1{font-size:18px}#where{font-size:16px}#guided .ic{width:52px}#guided button{min-height:50px}#dots{padding-top:8px}#sentence{font-size:26px}#sentence.long{font-size:22px}#one{padding:4px 16px}.over span{font-size:16px}#burn{font-size:16px}
+}
 @media (orientation:landscape) and (min-height:600px) and (min-width:900px){
- #guided h1{font-size:32px}#text{font-size:30px;line-height:1.3}#text button{font-size:19px}#state{font-size:26px}.over{font-size:20px}#guided nav button{font-size:22px}
+ #guided .head{padding:16px 20px 0}#guided h1{font-size:30px}#where{font-size:22px}#dots{padding:16px 24px 0}#one{padding:10px 32px}#label{font-size:28px}#sentence{font-size:46px;line-height:1.15}#sentence.long{font-size:38px}#burn{font-size:24px}#state,#clip span{font-size:26px}.over button{font-size:20px}.bar{padding:12px 20px 20px}.bar button{min-height:76px}#next{font-size:26px}#one .row button{font-size:22px}
 }
-#guided nav{gap:8px}#guided nav button{padding:8px 6px}@media (max-width:480px),(max-height:599px){#guided nav button{font-size:16px}}
-#text .row{flex-wrap:wrap}#text .row>*{flex:1 1 40%}#text>p,#text li{border-radius:10px;cursor:pointer}
-.spoken{background:var(--mark);color:#111;box-shadow:0 0 0 6px var(--mark)}
+.spoken{background:var(--mark);color:#111!important;box-shadow:0 0 0 6px var(--mark);border-radius:6px}
 .spoken::marker{color:var(--text)}
-#report{width:min(96vw,1100px)}#marks{width:100%;max-height:52dvh;object-fit:contain}#fixes{font-size:26px;padding-left:36px}#fixes.plain{list-style:none;padding:0}#guided nav{flex-wrap:wrap}#guided nav button{flex:1 1 22%}
+::selection{background:var(--mark);color:#111}
+#report{width:min(96vw,1100px)}#marks{width:100%;max-height:52dvh;object-fit:contain}#fixes{font-size:26px;padding-left:36px}#fixes.plain{list-style:none;padding:0}
 a{color:#7cc4ff}
-/* Small screens: more room for the instructions. */
-@media (orientation:portrait) and (max-width:599px){#zoom{max-height:13dvh}#guided nav button{min-height:50px}#guided .over{min-height:42px}}
-@media (orientation:landscape) and (max-height:599px){#guided nav{flex-wrap:nowrap;gap:6px}#guided nav button{flex:1 1 0;padding:4px}}
+
