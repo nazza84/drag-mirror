@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { curve } from '../js/geometry.js';
 import { GRID, gridSize, fill, measure, judge } from '../js/check.js';
-for (const id of ['copper', 'navy', 'sage', 'purple']) {
+for (const id of ['copper', 'navy', 'sage', 'purple', 'rose']) {
 const recipe = JSON.parse(readFileSync(new URL(`../recipes/${id}.json`, import.meta.url)));
 const step = recipe.steps.find(s => s.id === 'liner'), stroke = step.shapes[1].points, [W, H] = gridSize;
 const outline = (p, f = q => q) => curve(p, true).map(f), opening = [...recipe.lid.up, ...recipe.lid.low.slice(1, -1).reverse()];

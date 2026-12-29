@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { EYES, frameOf, adapter, displace, drag, curve } from '../js/geometry.js';
-const LOOKS = ['copper', 'navy', 'sage', 'purple'], recipes = LOOKS.map(id => JSON.parse(readFileSync(new URL(`../recipes/${id}.json`, import.meta.url)))), recipe = recipes[3];
+const LOOKS = ['copper', 'navy', 'sage', 'purple', 'rose'], recipes = LOOKS.map(id => JSON.parse(readFileSync(new URL(`../recipes/${id}.json`, import.meta.url)))), recipe = recipes[3];
 const close = (a, b, e = 1e-6) => assert.ok(Math.hypot(a[0] - b[0], a[1] - b[1]) < e, `${a} != ${b}`);
 
 // A fake face with the recipe's own eyelid; dir = -1 temple on the left, 1 on the right.

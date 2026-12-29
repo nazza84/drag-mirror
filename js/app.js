@@ -17,7 +17,7 @@ const $ = i => document.getElementById(i), all = s => [...document.querySelector
 document.documentElement.lang = lang;
 all('[data-t]').forEach(x => x.textContent = say(x.dataset.t)); all('[data-l]').forEach(x => x.ariaLabel = say(x.dataset.l)); all('[data-lang]').forEach(b => b.onclick = switchLanguage);
 
-const LOOKS = ['copper', 'navy', 'sage', 'purple'], blank = () => ({ right: [], left: [] });
+const LOOKS = ['copper', 'navy', 'sage', 'purple', 'rose'], blank = () => ({ right: [], left: [] });
 let recipe, STEPS, moves, pigment, drawn; // recipe: the eyes; STEPS: the whole face
 const json = async f => (await fetch(f)).json(), face = await json('./recipes/face.json'), asDrawn = () => new Drawn(pigment, pigment.picture.width / pigment.picture.height);
 // done: how many steps are already real in the photo; the simulation only adds the later ones.

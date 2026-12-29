@@ -17,7 +17,7 @@ A free, open source guided mirror for drag make-up. It runs in the browser, find
 - **Works upright and sideways**: the mirror is always a square, and *Full screen* gives it all the room there is (not on iPhone).
 - **Checks the liner.** It compares a photo taken just before with one taken after, marks up to two mistakes and says how to fix them: uneven wings, short or long tips, smudges, missing liner, shaky edges.
 
-It contains four looks, each in 15 steps, from face contour to lipstick: *Copper and emerald*, *Navy and gold*, *Sage and champagne* and *Purple cut crease*. The eye steps can be adjusted by hand; the others follow the shape of the face.
+It contains five looks, each in 15 steps, from face contour to lipstick: *Copper and emerald*, *Navy and gold*, *Sage and champagne*, *Purple cut crease* and *Rose and plum*. The eye steps can be adjusted by hand; the others follow the shape of the face.
 
 ## Privacy
 
