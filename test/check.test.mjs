@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { curve } from '../js/geometry.js';
 import { GRID, gridSize, fill, measure, judge } from '../js/check.js';
-const recipe = JSON.parse(readFileSync(new URL('../recipes/purple.json', import.meta.url)));
+for (const id of ['copper', 'navy', 'sage', 'purple']) {
+const recipe = JSON.parse(readFileSync(new URL(`../recipes/${id}.json`, import.meta.url)));
 const step = recipe.steps.find(s => s.id === 'liner'), stroke = step.shapes[1].points, [W, H] = gridSize;
 const outline = (p, f = q => q) => curve(p, true).map(f), opening = [...recipe.lid.up, ...recipe.lid.low.slice(1, -1).reverse()];
 const at = k => [GRID.x0 + (k % W + .5) / GRID.S, GRID.y1 - ((k / W | 0) + .5) / GRID.S];
@@ -25,4 +26,5 @@ assert.deepEqual(kinds(eye(undefined, round(.3, -.2, .05, 20))), ['smudge right'
 assert.deepEqual(kinds(eye(undefined, round(.35, -.22, .09, 85))), ['smudge right'], 'faint smudge');
 assert.deepEqual(kinds(eye(undefined, round(.05, .13, .05, 150))), ['gap right']);
 assert.deepEqual(kinds(eye(p => p[0] > .05 ? [p[0], p[1] + .04 * Math.sin(p[0] * 45)] : p)), ['wobble right']);
+}
 console.log('liner check: ok');

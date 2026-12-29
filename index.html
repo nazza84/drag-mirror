@@ -5,14 +5,31 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="referrer" content="no-referrer">
 <title>Drag Mirror</title><link rel="icon" href="data:,"><link rel="stylesheet" href="style.css"></head><body>
 <svg hidden><symbol id="i-l" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol><symbol id="i-r" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol><symbol id="i-ll" viewBox="0 0 24 24"><path d="M12 5l-7 7 7 7M19 5l-7 7 7 7"/></symbol><symbol id="i-rr" viewBox="0 0 24 24"><path d="M5 5l7 7-7 7M12 5l7 7-7 7"/></symbol><symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></symbol><symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol><symbol id="i-swap" viewBox="0 0 24 24"><path d="M4 9h15l-4-4M20 15H5l4 4"/></symbol><symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12zM12 15a3 3 0 100-6 3 3 0 000 6"/></symbol><symbol id="i-again" viewBox="0 0 24 24"><path d="M4 12a8 8 0 108-8H6M9 1L6 4l3 3"/></symbol><symbol id="i-full" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol></svg>
-<main id="home" hidden>
+<main id="looks" hidden>
  <header class="head"><h1 data-t="homeTitle"></h1><button class="ic path" data-path data-l="path"><svg class="i" aria-hidden="true"><use href="#i-list"/></svg></button></header>
+ <p data-t="looksIntro"></p>
+ <ul class="cards"></ul>
+ <p class="quiet" data-t="eyesOnly"></p>
+ <div class="row"><button data-voice></button><button data-lang data-t="switchLang"></button></div>
+ <p class="quiet"><a href="https://github.com/nazza84/drag-mirror" data-t="source"></a> · AGPL-3.0</p>
+</main>
+
+<main id="fitting" hidden>
+ <div class="frame"><canvas id="worn" data-l="tryIt"></canvas><p id="tryState" role="status"></p><button id="restartTry" data-t="restart" hidden></button></div>
+ <div class="side"><div id="names" role="group" data-l="looksTitle"></div>
+  <label class="c"><input type="checkbox" id="covered"><span data-t="coverBeard"></span></label>
+  <div class="row"><button id="cameraTry" data-t="camera"></button><button id="turnTry" data-t="turn"></button></div>
+  <div class="row"><button id="others" data-t="back"></button><button class="main" id="pick" data-t="choosesThis"></button></div></div>
+</main>
+
+<main id="home" hidden>
+ <header class="head"><h1 data-t="firstPhoto"></h1><button class="ic path" data-path data-l="path"><svg class="i" aria-hidden="true"><use href="#i-list"/></svg></button></header>
+ <p id="chosen" class="chosen"></p>
  <p data-t="homeIntro"></p>
  <ul><li data-t="home1"></li><li data-t="home2"></li><li data-t="home3"></li></ul>
  <div class="row"><button class="main" data-take="home" data-t="take"></button><button data-choose="home" data-t="choose"></button></div>
  <p class="quiet" data-t="private"></p>
- <div class="row"><button data-voice></button><button data-lang data-t="switchLang"></button></div>
- <p class="quiet"><a href="https://github.com/nazza84/drag-mirror" data-t="source"></a> · AGPL-3.0</p>
+ <div class="row"><button id="toLooks" data-t="otherLook"></button></div>
 </main>
 
 <main id="adapt" hidden>

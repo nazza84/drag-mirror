@@ -8,6 +8,7 @@ A free, open source guided mirror for drag make-up. It runs in the browser, find
 
 ## What it does
 
+- **Lets you try looks on live.** Eye make-up, brows, cheeks, lips and contouring are laid on a 3D mesh of your face, so you can check a look with a wig and clothes before any make-up. *Cover beard and moustache* adds a foundation.
 - **Simulates the look on your photo**, so you can adapt the shape to your eyes before you start.
 - **Shows each move first**, one large sentence at a time: a brush acts it out on your own photo, then the live mirror takes over.
 - **Lets you move freely** back and forth. *All steps* jumps anywhere, and when you reopen the app you choose whether to carry on, pick a step or start over.
@@ -16,7 +17,7 @@ A free, open source guided mirror for drag make-up. It runs in the browser, find
 - **Works upright and sideways**: the mirror is always a square, and *Full screen* gives it all the room there is (not on iPhone).
 - **Checks the liner.** It compares a photo taken just before with one taken after, marks up to two mistakes and says how to fix them: uneven wings, short or long tips, smudges, missing liner, shaky edges.
 
-It currently contains one look, *Purple cut crease*, in 8 steps.
+It contains four looks, each in 8 steps: *Copper and emerald*, *Navy and gold*, *Sage and champagne* and *Purple cut crease*. The guide covers the eyes only; brows, cheeks, lips and contouring appear only when trying on.
 
 ## Privacy
 
@@ -34,6 +35,7 @@ Then open http://localhost:8766. Use neutral light in front of your face and kee
 
 ## Known limits
 
+- The try-on is a preview, not a promise: it paints over a hand or a fringe in front of the face, and the foundation hides stubble better than a long beard. Contouring is the same for every look.
 - The liner check has been tested on simulated strokes on one face, not yet on real make-up. It ignores differences below about 3 mm.
 - Both photos must come from the same camera, position and light. If they differ too much the app says so instead of guessing.
 - Heavy liner shifts the tracked corner of the eye, so guides for the steps after it can be slightly off.
@@ -50,7 +52,9 @@ Use products made for the eye area. If something burns or your eye waters, stop 
 
 | File | Purpose |
 |---|---|
-| `recipes/purple.json` | The look: shapes in eye widths, colours and texts |
+| `recipes/*.json` | The looks: shapes in eye widths, colours and texts |
+| `looks/` | For trying on: the pigment of each look, a soft map of its light and shade, and where the face points are. Taken from AI-generated portraits |
+| `js/tryon.js`, `js/fitting.js` | Live try-on: foundation, contouring and pigment on the face mesh |
 | `js/geometry.js` | Fits the shapes to a face |
 | `js/render.js` | Simulated make-up and guide drawing |
 | `js/moves.js` | The gestures (dots, strokes, pats, circles) acted out on the photo |

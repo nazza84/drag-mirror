@@ -6,6 +6,8 @@ import { Mirror } from './mirror.js';
 import { openCamera, listCameras, upright } from './camera.js';
 import { read, hush, localVoice } from './speech.js';
 import { after, mark, play } from './moves.js';
+import { Fitting } from './fitting.js';
+import { TryOn, loadLook } from './tryon.js';
 import { inspectLiner } from './inspect.js';
 import { say, lang, switchLanguage } from './strings.js';
 import * as storage from './storage.js';
@@ -14,11 +16,16 @@ const $ = i => document.getElementById(i), all = s => [...document.querySelector
 document.documentElement.lang = lang;
 all('[data-t]').forEach(x => x.textContent = say(x.dataset.t)); all('[data-l]').forEach(x => x.ariaLabel = say(x.dataset.l)); all('[data-lang]').forEach(b => b.onclick = switchLanguage);
 
-const recipe = await (await fetch('./recipes/purple.json')).json(), STEPS = recipe.steps.map(s => Object.assign(s, s.text[lang]));
-const blank = () => ({ right: [], left: [] });
-let moves = { ...blank(), ...storage.readShape() };
+const LOOKS = ['copper', 'navy', 'sage', 'purple'], blank = () => ({ right: [], left: [] });
+let recipe, STEPS, moves;
 // done: how many steps are already real in the photo; the simulation only adds the later ones.
-let st = { screen: 'home', step: 0, part: 0, begun: false, eye: 'left', done: 0, closest: 0, ...storage.readState() };
+let st = { look: 'purple', base: true, screen: 'looks', step: 0, part: 0, begun: false, eye: 'left', done: 0, closest: 0, ...storage.readState() };
+if (!LOOKS.includes(st.look)) st.look = 'purple';
+async function openLook(id) {
+  const r = await (await fetch(`./recipes/${id}.json`)).json(); recipe = r; STEPS = r.steps.map(s => Object.assign(s, s.text[lang])); moves = { ...blank(), ...storage.readShape(id) };
+  $('steps').replaceChildren(...STEPS.map((p, k) => Object.assign(document.createElement('button'), { textContent: k + 1, ariaLabel: say('stepN', { n: k + 1, title: p.title }), onclick: () => { st.step = k; showAdapt(); } })));
+}
+await openLook(st.look);
 let photo = null, P = null, temples = {}, view = 'guide', whole = false, still = false; // still: the picture of the result instead of the live mirror
 const warnStorage = () => ask(say('noSave'), [[say('ok'), () => {}]]);
 const remember = x => { Object.assign(st, x); try { storage.saveState(st); } catch { warnStorage(); } };
@@ -63,7 +70,7 @@ let purpose, origin;
 const COMPUTER = matchMedia('(hover: hover) and (pointer: fine)').matches; // phones take better photos with their own app, computers have none
 function take(why, from = 'phone') { purpose = why; origin = from; closeClip(); mirror.stop(); if (from === 'phone' && COMPUTER) shoot(); else $(from).click(); }
 let session = null, round = 0; const feed = Object.assign(document.createElement('video'), { muted: true, playsInline: true });
-$('turn').onclick = $('turnLive').onclick = () => { remember({ turn: ((st.turn ?? 0) + 90) % 360 }); $('path').close(); };
+$('turn').onclick = $('turnLive').onclick = $('turnTry').onclick = () => { remember({ turn: ((st.turn ?? 0) + 90) % 360 }); $('path').close(); };
 async function shoot() {
   $('shoot').open || $('shoot').showModal(); const mine = ++round; session?.getTracks().forEach(t => t.stop()); session = null; $('now').disabled = true;
   try {
@@ -121,6 +128,37 @@ function paint(c, side, what, W, over, below) {
   return frames[0];
 }
 
+// ---------- choosing a look, and trying it on live
+const nameOf = id => say(`look_${id}`);
+$('looks').querySelector('.cards').append(...LOOKS.map(id => {
+  const card = document.createElement('li'), img = Object.assign(new Image, { src: `./looks/${id}.webp`, alt: '' }), name = Object.assign(document.createElement('h2'), { textContent: nameOf(id) }), row = Object.assign(document.createElement('div'), { className: 'row' });
+  row.append(Object.assign(document.createElement('button'), { textContent: say('tryIt'), ariaLabel: `${say('tryIt')}: ${nameOf(id)}`, onclick: () => { trying = id; show('fitting'); } }), Object.assign(document.createElement('button'), { className: 'main', textContent: say('choosesIt'), ariaLabel: `${say('choosesIt')}: ${nameOf(id)}`, onclick: () => choose(id) }));
+  card.append(img, name, row); return card;
+}));
+async function choose(id) {
+  if (st.begun && id === st.look) return show('guided');
+  if (st.begun) return ask(say('changeLook'), [[say('cancel'), () => {}], [say('startOver'), () => begin(id)]]);
+  begin(id);
+}
+async function begin(id) {
+  try { await openLook(id); } catch { return ask(say('noTry'), [[say('ok'), () => {}]]); }
+  ready.clear(); returnTo = null; remember({ look: id, step: 0, part: 0, done: 0, begun: false }); show('home');
+}
+let trying = st.look, tryRun = 0;
+const fit = new Fitting($('worn'), () => ({ turn: st.turn ?? 0, base: st.base }), key => { const x = key ? say(key) : ''; if ($('tryState').textContent !== x) $('tryState').textContent = x; });
+$('names').append(...LOOKS.map(id => Object.assign(document.createElement('button'), { textContent: nameOf(id), onclick: () => { trying = id; wear(); } })));
+async function wear() {
+  [...$('names').children].forEach((b, k) => b.ariaPressed = LOOKS[k] === trying); const mine = ++tryRun, id = trying;
+  try {
+    if (!fit.tryon || fit.tryon.g.isContextLost()) { fit.stop(); fit.stream = null; fit.tryon = new TryOn; } // phones drop the 3D context of a page left in the background
+    const look = await loadLook(id); if (mine !== tryRun || st.screen !== 'fitting' || document.hidden) return; fit.tryon.wear(look);
+    if (!fit.stream) { $('restartTry').hidden = true; await fit.start(st.camera); }
+  } catch (e) { if (e.name === 'AbortError' || mine !== tryRun) return; $('tryState').textContent = say(FAULTS[e.name] ?? 'noTry'); $('restartTry').hidden = false; }
+}
+$('restartTry').onclick = wear; $('covered').checked = st.base; $('covered').onchange = () => remember({ base: $('covered').checked });
+$('cameraTry').onclick = async () => ask(say('whichCamera'), (await listCameras()).map(d => [d.label || say('camera'), () => { remember({ camera: d.deviceId }); fit.stop(); wear(); }]).concat([[say('cancel'), () => {}]]));
+$('pick').onclick = () => choose(trying); $('others').onclick = $('toLooks').onclick = () => show('looks');
+
 // ---------- adapting the shape
 let side = 'both', shown = 'result', t, held = null;
 const ad = () => adapter(recipe, t, moves[side]), handles = () => side === 'both' || shown !== 'guide' ? [] : STEPS[st.step].handles;
@@ -135,10 +173,9 @@ function showAdapt() {
   $('help').textContent = say(shown !== 'guide' || side === 'both' ? 'pickEye' : handles().length ? 'dragDots' : 'followsOthers');
   drawBoard();
 }
-STEPS.forEach((p, k) => $('steps').append(Object.assign(document.createElement('button'), { textContent: k + 1, ariaLabel: say('stepN', { n: k + 1, title: p.title }), onclick: () => { st.step = k; showAdapt(); } })));
 all('[data-view]').forEach(b => b.onclick = () => { shown = b.dataset.view; showAdapt(); });
 all('[data-side]').forEach(b => b.onclick = () => { side = b.dataset.side; showAdapt(); });
-const saveShape = () => { try { storage.saveShape(moves); } catch { warnStorage(); } };
+const saveShape = () => { try { storage.saveShape(st.look, moves); } catch { warnStorage(); } };
 $('original').onclick = () => { if ($('equal').checked || side === 'both') moves = blank(); else moves[side] = []; saveShape(); showAdapt(); };
 let returnTo = null; // step to go back to when the shape is adjusted halfway
 $('fine').onclick = () => { if (returnTo === null) return show('base'); remember({ step: returnTo }); returnTo = null; show('guided'); };
@@ -164,7 +201,7 @@ async function restart() {
 function turnOff() { mirror.stop(); if (mirror.closest > st.closest) remember({ closest: mirror.closest }); }
 $('restart').onclick = restart;
 $('change').onclick = async () => { $('path').close(); ask(say('whichCamera'), (await listCameras()).map(d => [d.label || say('camera'), () => { remember({ camera: d.deviceId }); restart(); }]).concat([[say('cancel'), () => {}]])); };
-document.addEventListener('visibilitychange', () => document.hidden ? (turnOff(), hush(), closeClip()) : $('shoot').open || $('report').open || restart());
+document.addEventListener('visibilitychange', () => document.hidden ? (turnOff(), fit.stop(), hush(), closeClip()) : st.screen === 'fitting' ? wear() : $('shoot').open || $('report').open || restart());
 
 // Each step is a list of sentences shown one at a time: tool and product, the moves, when to stop, the typical mistake.
 const partsOf = p => [[say('prepare'), `${p.tool}. ${p.product}.`], ...p.how.map((x, k) => [say('moveOf', { n: k + 1, total: p.how.length }), x]), [say('stopAt'), p.stop], [say('careful'), p.mistake]];
@@ -172,7 +209,7 @@ const readPart = () => instruct(...(st.part ? [] : [$('heading')]), $('label'), 
 const showVoice = () => all('[data-voice]').forEach(b => b.textContent = say(`voice_${st.voice}`));
 $('again').onclick = () => { const seen = clip(); if (localVoice()) read([$('sentence')]); else if (!seen) ask(say('noVoice'), [[say('ok'), () => {}]]); };
 all('[data-voice]').forEach(b => b.onclick = () => { remember({ voice: VOICES[(VOICES.indexOf(st.voice) + 1) % 3] }); showVoice(); hush(); readScreen(); }); showVoice();
-const readScreen = () => st.screen === 'guided' ? readPart() : ['home', 'base', 'end'].includes(st.screen) && instruct(...$(st.screen).querySelectorAll('h1, li, p:not(.quiet)'));
+const readScreen = () => st.screen === 'guided' ? readPart() : ['looks', 'home', 'base', 'end'].includes(st.screen) && instruct(...$(st.screen).querySelectorAll('h1, li:not(:has(h2)), li h2, p:not(.quiet)'));
 
 const hasBefore = () => st.done === st.step;
 function showPart() {
@@ -230,19 +267,19 @@ $('previous').onclick = () => goTo(st.step - 1); $('following').onclick = () => 
 $('snap').onclick = () => take('step');
 $('skip').onclick = () => st.begun ? show('guided') : goTo(0); $('review').onclick = () => show('guided');
 
-const titleOf = name => ({ home: say('firstPhoto'), adapt: say('adaptTitle'), base: say('baseTitle'), guided: `${st.step + 1}. ${STEPS[st.step].title}`, end: say('endTitle') })[name];
+const titleOf = name => ({ looks: say('looksTitle'), home: say('firstPhoto'), adapt: say('adaptTitle'), base: say('baseTitle'), guided: `${st.step + 1}. ${STEPS[st.step].title}`, end: say('endTitle') })[name];
 const adapt = () => { if (st.begun) { returnTo ??= st.step; side = st.eye; shown = 'guide'; } show('adapt'); };
 const leaveShape = f => () => { $('path').close(); if (returnTo !== null) { st.step = returnTo; returnTo = null; } f(); };
 all('[data-path]').forEach(b => b.onclick = () => {
   closeClip(); const here = st.screen, at = returnTo ?? st.step;
   const item = (n, title, act, current) => { const x = Object.assign(document.createElement('button'), { onclick: leaveShape(act) }); x.append(Object.assign(document.createElement('span'), { textContent: n }), title); if (current) x.ariaCurrent = 'step'; return x; };
-  $('route').replaceChildren(...[['home', () => show('home')], ['adapt', adapt], ['base', () => show('base')]].map(([n, act]) => item('', titleOf(n), act, here === n)), ...STEPS.map((p, k) => item(k + 1, p.title, () => goTo(k), ['guided', 'resume'].includes(here) && at === k)));
+  $('route').replaceChildren(...[['looks', () => show('looks')], ['home', () => show('home')], ['adapt', adapt], ['base', () => show('base')]].map(([n, act]) => item('', titleOf(n), act, here === n)), ...STEPS.map((p, k) => item(k + 1, p.title, () => goTo(k), ['guided', 'resume'].includes(here) && at === k)));
   $('path').showModal(); $('route').querySelector('[aria-current]')?.scrollIntoView({ block: 'center' });
 });
 $('closePath').onclick = () => $('path').close();
-all('[data-restart]').forEach(b => b.onclick = () => ask(say('confirmOver'), [[say('cancel'), () => {}], [say('startOver'), leaveShape(() => { remember({ begun: false }); show('home'); })]]));
+all('[data-restart]').forEach(b => b.onclick = () => ask(say('confirmOver'), [[say('cancel'), () => {}], [say('startOver'), leaveShape(() => { remember({ begun: false }); show('looks'); })]]));
 $('erase').onclick = () => ask(say('confirmErase'), [[say('cancel'), () => {}], [say('erase'), async () => { turnOff(); try { await storage.eraseAll(); } catch { return ask(say('eraseFailed'), [[say('ok'), restart]]); } location.reload(); }]]);
-$('new').onclick = () => { returnTo = null; remember({ begun: false }); show('home'); };
+$('new').onclick = () => { returnTo = null; remember({ begun: false }); show('looks'); };
 
 // ---------- liner check: the photo in use is the one before the liner, the new one shows it applied
 let checked = null;
@@ -267,11 +304,12 @@ $('recheck').onclick = () => { closeReport(); take('check', origin); };
 $('goOn').onclick = () => { closeReport(); const f = checked; checked = null; THEN.step(f); };
 
 function show(name) {
-  if (name !== 'guided') turnOff(); hush(); closeClip();
+  if (name !== 'guided') turnOff(); if (name !== 'fitting') { tryRun++; fit.stop(); } hush(); closeClip();
   // Halfway adjustments use a temporary step: after closing the page you resume from the path, not from there.
-  if (!(name === 'adapt' && returnTo !== null)) remember({ screen: name, begun: st.begun || name === 'guided' }); else st.screen = name;
+  if (name !== 'fitting' && !(name === 'adapt' && returnTo !== null)) remember({ screen: name, begun: st.begun || name === 'guided' }); else st.screen = name;
   all('.path').forEach(b => b.hidden = !photo);
   all('main').forEach(m => m.hidden = m.id !== name); scrollTo(0, 0);
+  if (name === 'home') $('chosen').textContent = nameOf(st.look); if (name === 'fitting') wear();
   if (name === 'adapt') showAdapt();
   if (name === 'guided') { still = false; showPart(); if (!mirror.stream) restart(); }
   readScreen(); if (name === 'guided') clip();
@@ -280,14 +318,14 @@ function show(name) {
 
 // ---------- resuming: with a make-up in progress the person chooses, instead of being thrown back into it
 const wasAt = st.screen === 'resume' ? 'guided' : st.screen; let found = false; st.begun ||= ['guided', 'end'].includes(wasAt);
-if (wasAt !== 'home' || st.begun) {
+const START = ['looks', 'home']; if (!START.includes(wasAt) || st.begun) {
   wait(say('resuming'));
-  try { const f = await readFace(await storage.readPhoto()); if (!f.P) throw 0; use(f); found = true; } catch { st.screen = 'home'; }
+  try { const f = await readFace(await storage.readPhoto()); if (!f.P) throw 0; use(f); found = true; } catch { st.begun = false; }
   wait('');
 }
-if (!found) show('home');
+if (!found) show('looks');
 else {
-  const to = wasAt === 'home' ? 'guided' : wasAt; $('resume').hidden = false; st.screen = 'resume'; all('.path').forEach(b => b.hidden = false);
+  const to = START.includes(wasAt) ? 'guided' : wasAt; $('resume').hidden = false; st.screen = 'resume'; all('.path').forEach(b => b.hidden = false);
   $('wasAt').textContent = say('wasAt', { title: titleOf(to) }); $('carryOn').textContent = say('carryOn'); $('carryOn').onclick = () => show(to);
   paint(ctx('sofar'), 'both', 'result', 1080);
 }

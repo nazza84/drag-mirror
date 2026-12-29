@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { EYES, frameOf, adapter, displace, drag, curve } from '../js/geometry.js';
-const recipe = JSON.parse(readFileSync(new URL('../recipes/purple.json', import.meta.url)));
+const LOOKS = ['copper', 'navy', 'sage', 'purple'], recipes = LOOKS.map(id => JSON.parse(readFileSync(new URL(`../recipes/${id}.json`, import.meta.url)))), recipe = recipes[3];
 const close = (a, b, e = 1e-6) => assert.ok(Math.hypot(a[0] - b[0], a[1] - b[1]) < e, `${a} != ${b}`);
 
 // A fake face with the recipe's own eyelid; dir = -1 temple on the left, 1 on the right.
@@ -34,14 +34,14 @@ const d = face('right', -1), s = face('left', 1);                    // mirrored
   close(ad([-1, 0]), [-1, 0]);
   const h = [.754, .458], sp = drag([], h, ad(h), [.4, .3]);              // exact dragging even when shortened
   close(adapter(recipe, face('right', -1, 200, 0, 0, .6), sp)(h), [.4, .3]); }
-assert.equal(recipe.steps.length, 8);
-for (const p of recipe.steps) {
+for (const recipe of recipes) { assert.equal(recipe.steps.length, 8); assert.ok(recipe.steps.find(p => p.id === 'liner').shapes.some(f => f.shadow)); }
+for (const p of recipes.flatMap(r => r.steps)) {
   for (const l of ['en', 'it']) { assert.ok(p.text[l].how.length, p.id); for (const k of ['title', 'tool', 'product', 'stop', 'mistake']) assert.ok(p.text[l][k], `${p.id}.${l}.${k}`); }
   for (const f of p.shapes) assert.ok(f.points.length > 2 && f.color.length === 3 && f.finish && f.opacity <= 1, p.id);
 }
 { // every move has its gesture, and by the end of a step all its colour is on the face
   const { GESTURES, after } = await import('../js/moves.js');
-  for (const p of recipe.steps) {
+  for (const p of recipes.flatMap(r => r.steps)) {
     for (const l of ['en', 'it']) assert.equal(p.moves.length, p.text[l].how.length, p.id);
     for (const m of p.moves.filter(Boolean)) {
       const g = GESTURES[m.kind], n = m.times ?? g?.count(m); assert.ok(g && m.along.length > 1, `${p.id} ${m.kind}`);
@@ -53,11 +53,11 @@ for (const p of recipe.steps) {
   const lower = recipe.steps.find(p => p.id === 'lower'); assert.deepEqual([1, 2, 3].map(n => after(lower, n).marks.length), [1, 2, 0], 'marks stay until colour covers them'); }
 console.log('geometry and recipe: ok');
 
-{ // no line or area ever enters the open eye, whatever the lids and the hand-made changes
+for (const recipe of recipes) { // no line or area ever enters the open eye, whatever the lids and the hand-made changes
   for (const [name, tall, tilt] of [['usual', 1, 0], ['narrow', .55, 0], ['round', 1.5, 0], ['slanted', 1, .06], ['drooping', .8, -.06]]) for (const moves of [[], [{ x: -.568, y: .463, dx: .1, dy: -.5 }, { x: -.197, y: -.163, dx: 0, dy: .4 }]]) {
     const bend = q => q.map(([x, y]) => [x, y * tall + tilt * Math.sin(Math.PI * x) * -1]), t = { w: 200, temple: [], up: bend(recipe.lid.up), low: bend(recipe.lid.low) }, ad = adapter(recipe, t, moves);
     const level = (c, x) => { for (let k = 1; k < c.length; k++) if (x <= c[k - 1][0] && x >= c[k][0]) return c[k - 1][1] + (c[k][1] - c[k - 1][1]) * (x - c[k - 1][0]) / (c[k][0] - c[k - 1][0]); };
-    for (const p of recipe.steps) for (const q of [...p.shapes.flatMap(f => curve(f.points, true)), ...curve(p.line ?? [[2, 2], [2, 2]]), ...(p.dots ?? [])].map(ad)) if (q[0] < 0 && q[0] > -1) assert.ok(q[1] >= level(t.up, q[0]) || q[1] <= level(t.low, q[0]), `${name} ${p.id} ${q}`);
+    for (const p of recipe.steps) for (const q of [...p.shapes.flatMap(f => curve(f.points, true)), ...curve(p.line ?? [[2, 2], [2, 2]]), ...(p.dots ?? [])].map(ad)) if (q[0] < 0 && q[0] > -1) assert.ok(q[1] >= level(t.up, q[0]) || q[1] <= level(t.low, q[0]), `${recipe.name} ${name} ${p.id} ${q}`);
   } }
 { // a handle dragged into the eye stops at the edge and comes straight back out
   const t = { w: 200, temple: [], ...recipe.lid }, h = [-.568, .463]; let m = [];
@@ -97,10 +97,18 @@ assert.ok(run(() => .2, undefined, undefined, 60).slice(5).every(s => s === 'cov
   for (const brush of [false, true]) { const m = M.find(scene(24, -10, 1.05, brush), X, [0, 1]); assert.ok(m.score > .6, 'recognised, brush ' + brush + ': ' + m.score); X.forEach(([x, y], k) => assert.ok(Math.hypot(m.X[k][0] - (120 + (x - 96) * 1.05), m.X[k][1] - 70) < 2, 'found again')); }
   const other = Uint8Array.from({ length: 192 * 160 * 4 }, (_, k) => 128 + 60 * Math.sin((k >> 2) % 192 / 3) * Math.cos(((k >> 2) / 192 | 0) / 4)); assert.ok(!(M.find(picture(other, 192, 160, 0, 0, 1), X, [0, 1])?.score > .6), 'something else'); }
 console.log('confidence: ok');
+{ // the try-on: every look has its picture and a full set of points; nothing of the far side shows; hair is not skin
+  const { facing, onlySkin, TRIANGLES } = await import('../js/tryon.js'), { existsSync } = await import('node:fs');
+  for (const id of LOOKS) { const l = JSON.parse(readFileSync(new URL(`../looks/${id}.json`, import.meta.url))); assert.equal(l.points.length, 936); assert.ok(l.light > .3 && l.light < 1); for (const f of ['', '-base']) assert.ok(existsSync(new URL(`../looks/${id}${f}.webp`, import.meta.url)), id); }
+  const P = (z => Array.from({ length: 468 }, (_, k) => [z.points[2 * k], z.points[2 * k + 1]]))(JSON.parse(readFileSync(new URL('../looks/sage.json', import.meta.url))));
+  assert.equal(TRIANGLES.length % 3, 0); assert.equal(TRIANGLES.length / 3, 852);
+  assert.deepEqual(facing(P.map(([x, y]) => [1 - x, y])), facing(P), 'a mirrored picture shows the same side');
+  const skin = [[.8, .6, .5], [.7, .5, .4], [.75, .55, .45], [.8, .6, .5]], hair = [.1, .08, .06], out = onlySkin([hair, ...skin, hair]); assert.ok(out.every(q => q[0] > .6)); assert.deepEqual(out.slice(1, 5), skin); }
+console.log('try-on: ok');
 { // every text exists in both languages, and every key used by the page exists
   const { texts } = await import('../js/strings.js'), html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.deepEqual(Object.keys(texts.en), Object.keys(texts.it));
-  const js = ['app', 'mirror'].map(f => readFileSync(new URL(`../js/${f}.js`, import.meta.url), 'utf8')).join('');
+  const js = ['app', 'mirror', 'fitting'].map(f => readFileSync(new URL(`../js/${f}.js`, import.meta.url), 'utf8')).join('');
   for (const [, k] of [...html.matchAll(/data-[tl]="(\w+)"/g), ...js.matchAll(/say\('(\w+)'/g), ...js.matchAll(/notify\('(\w+)'/g)]) assert.ok(texts.en[k], k);
   for (const [, k] of js.matchAll(/\$\('(\w+)'\)/g)) assert.ok(html.includes(`id="${k}"`), `#${k}`);
 }

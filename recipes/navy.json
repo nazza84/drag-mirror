@@ -1,0 +1,906 @@
+{
+ "name": "Navy and gold",
+ "version": 1,
+ "units": "Eye widths. Origin: outer corner. x towards the temple, y up. Inner corner at (-1, 0). Eye open, looking straight ahead.",
+ "lid": {
+  "up": [
+   [0, 0],
+   [-0.041, 0.052],
+   [-0.098, 0.109],
+   [-0.199, 0.175],
+   [-0.364, 0.223],
+   [-0.552, 0.226],
+   [-0.757, 0.164],
+   [-0.922, 0.067],
+   [-1, 0]
+  ],
+  "low": [
+   [0, 0],
+   [-0.079, -0.076],
+   [-0.165, -0.124],
+   [-0.287, -0.154],
+   [-0.467, -0.151],
+   [-0.653, -0.106],
+   [-0.826, -0.052],
+   [-0.945, -0.023],
+   [-1, 0]
+  ]
+ },
+ "steps": [
+  {
+   "id": "crease",
+   "moves": [
+    null,
+    {
+     "kind": "dots",
+     "along": [
+      [-1.25, 0.06],
+      [-1.03, 0.36],
+      [-0.52, 0.49],
+      [-0.05, 0.38],
+      [0.3, 0.28]
+     ],
+     "mark": [95, 60, 50]
+    },
+    {
+     "kind": "strokes",
+     "along": [
+      [0.3, 0.28],
+      [0.1, 0.33],
+      [-0.05, 0.38],
+      [-0.2, 0.44],
+      [-0.35, 0.48],
+      [-0.52, 0.49],
+      [-0.7, 0.47],
+      [-0.87, 0.43],
+      [-1.03, 0.36],
+      [-1.17, 0.24],
+      [-1.25, 0.06]
+     ],
+     "mark": [95, 60, 50]
+    }
+   ],
+   "text": {
+    "en": {
+     "title": "Map the crease",
+     "tool": "Fine pointed brush",
+     "product": "Matte shadow slightly darker than your skin",
+     "how": [
+      "Look straight ahead, eye open.",
+      "Mark 5 dots along the arc, a little above your natural crease.",
+      "Join them with short, light strokes."
+     ],
+     "stop": "When the arc shows with your eye open.",
+     "mistake": "If it vanishes when you open the eye, it is too low."
+    },
+    "it": {
+     "title": "Traccia della piega",
+     "tool": "Pennello a punta fine",
+     "product": "Ombretto opaco poco più scuro della pelle",
+     "how": [
+      "Guarda dritto, occhio aperto.",
+      "Segna 5 puntini sull’arco, un po’ sopra la piega naturale.",
+      "Uniscili con tratti corti e leggeri."
+     ],
+     "stop": "Quando l’arco si vede anche a occhio aperto.",
+     "mistake": "Se sparisce quando apri l’occhio, è troppo basso."
+    }
+   },
+   "shapes": [],
+   "dots": [
+    [-1.25, 0.06],
+    [-1.03, 0.36],
+    [-0.52, 0.49],
+    [-0.05, 0.38],
+    [0.3, 0.28]
+   ],
+   "handles": [
+    [-1.25, 0.06],
+    [-1.03, 0.36],
+    [-0.52, 0.49],
+    [-0.05, 0.38],
+    [0.3, 0.28]
+   ],
+   "line": [
+    [-1.25, 0.06],
+    [-1.17, 0.24],
+    [-1.03, 0.36],
+    [-0.87, 0.43],
+    [-0.7, 0.47],
+    [-0.52, 0.49],
+    [-0.35, 0.48],
+    [-0.2, 0.44],
+    [-0.05, 0.38],
+    [0.1, 0.33],
+    [0.3, 0.28]
+   ]
+  },
+  {
+   "id": "blend",
+   "moves": [
+    {
+     "kind": "strokes",
+     "along": [
+      [0.3, 0.33],
+      [0.1, 0.53],
+      [-0.05, 0.43],
+      [-0.2, 0.64],
+      [-0.35, 0.53],
+      [-0.52, 0.69],
+      [-0.7, 0.52],
+      [-0.87, 0.63],
+      [-1.03, 0.41],
+      [-1.17, 0.44]
+     ],
+     "size": 0.13,
+     "times": 10,
+     "paints": [
+      0
+     ]
+    },
+    {
+     "kind": "circles",
+     "along": [
+      [0.3, 0.371],
+      [0.1, 0.447],
+      [-0.05, 0.514],
+      [-0.2, 0.585],
+      [-0.35, 0.63],
+      [-0.52, 0.639],
+      [-0.7, 0.612],
+      [-0.87, 0.559],
+      [-1.03, 0.469],
+      [-1.17, 0.318]
+     ],
+     "size": 0.12
+    },
+    {
+     "kind": "pats",
+     "along": [
+      [0.6, 0.58],
+      [0.35, 0.74],
+      [0, 0.8]
+     ],
+     "size": 0.12,
+     "times": 6,
+     "paints": [
+      1
+     ]
+    }
+   ],
+   "text": {
+    "en": {
+     "title": "Terracotta and brow bone",
+     "tool": "Soft blending brush, then a flat brush",
+     "product": "Matte terracotta shadow, then matte white",
+     "how": [
+      "Blend the terracotta from the arc upwards.",
+      "Soften the upper edge in small circles.",
+      "Pat the light shade under the outer half of the brow."
+     ],
+     "stop": "When the colour fades into the light shade with no line.",
+     "mistake": "Too much colour at the top? Clean brush, small circles, no extra product."
+    },
+    "it": {
+     "title": "Terracotta e arcata",
+     "tool": "Pennello da sfumatura morbido, poi piatto",
+     "product": "Ombretto opaco terracotta, poi bianco opaco",
+     "how": [
+      "Sfuma il colore terracotta dall’arco verso l’alto.",
+      "Ammorbidisci il bordo alto a piccoli cerchi.",
+      "Picchietta la tinta chiara sotto la metà esterna del sopracciglio."
+     ],
+     "stop": "Quando il colore svanisce nella tinta chiara senza una linea.",
+     "mistake": "Troppo colore in alto? Pennello pulito, piccoli cerchi, niente altro prodotto."
+    }
+   },
+   "shapes": [
+    {
+     "points": [
+      [0.55, 0.45],
+      [0.4, 0.6],
+      [0.2, 0.68],
+      [0, 0.72],
+      [-0.25, 0.7],
+      [-0.5, 0.66],
+      [-0.8, 0.6],
+      [-1.1, 0.5],
+      [-1.32, 0.3],
+      [-1.25, 0.06],
+      [-1.17, 0.24],
+      [-1.03, 0.36],
+      [-0.87, 0.43],
+      [-0.7, 0.47],
+      [-0.52, 0.49],
+      [-0.35, 0.48],
+      [-0.2, 0.44],
+      [-0.05, 0.38],
+      [0.1, 0.33],
+      [0.3, 0.28]
+     ],
+     "color": [150, 84, 72],
+     "opacity": 0.82,
+     "blur": 0.1,
+     "finish": "matte",
+     "cut": "lid"
+    },
+    {
+     "points": [
+      [0.66, 0.64],
+      [0.5, 0.78],
+      [0.3, 0.9],
+      [0.15, 0.91],
+      [-0.05, 0.87],
+      [-0.25, 0.77],
+      [0, 0.73],
+      [0.25, 0.66],
+      [0.4, 0.55],
+      [0.6, 0.5],
+      [0.7, 0.55]
+     ],
+     "color": [232, 224, 218],
+     "opacity": 0.72,
+     "blur": 0.08,
+     "finish": "matte"
+    }
+   ],
+   "handles": [
+    [0.4, 0.6],
+    [-0.25, 0.7],
+    [-1.1, 0.5]
+   ]
+  },
+  {
+   "id": "deep",
+   "moves": [
+    {
+     "kind": "strokes",
+     "along": [
+      [0.3, 0.304],
+      [0.1, 0.361],
+      [-0.05, 0.416],
+      [-0.2, 0.479],
+      [-0.35, 0.52],
+      [-0.52, 0.53],
+      [-0.7, 0.508],
+      [-0.87, 0.464],
+      [-1.03, 0.389],
+      [-1.17, 0.261],
+      [-1.25, 0.088]
+     ],
+     "size": 0.08,
+     "paints": [
+      0
+     ]
+    },
+    {
+     "kind": "circles",
+     "along": [
+      [0.3, 0.341],
+      [0.1, 0.408],
+      [-0.05, 0.47],
+      [-0.2, 0.537],
+      [-0.35, 0.58],
+      [-0.52, 0.589],
+      [-0.7, 0.565],
+      [-0.87, 0.516],
+      [-1.03, 0.432],
+      [-1.17, 0.292],
+      [-1.25, 0.13]
+     ],
+     "size": 0.1
+    }
+   ],
+   "text": {
+    "en": {
+     "title": "Plum in the crease",
+     "tool": "Pencil brush, then a clean blending brush",
+     "product": "Matte plum shadow",
+     "how": [
+      "Place the dark shade just above the arc with short strokes.",
+      "Blend only its upper edge in small circles."
+     ],
+     "stop": "When the arc is sharp below and soft above.",
+     "mistake": "Do not go below the arc."
+    },
+    "it": {
+     "title": "Prugna nella piega",
+     "tool": "Pennello a penna, poi da sfumatura pulito",
+     "product": "Ombretto opaco prugna",
+     "how": [
+      "Deposita il colore scuro appena sopra l’arco, con tratti corti.",
+      "Sfuma solo il bordo alto, a piccoli cerchi."
+     ],
+     "stop": "Quando l’arco è netto sotto e morbido sopra.",
+     "mistake": "Non scendere sotto l’arco."
+    }
+   },
+   "shapes": [
+    {
+     "points": [
+      [-1.25, 0.133],
+      [-1.17, 0.334],
+      [-1.03, 0.467],
+      [-0.87, 0.546],
+      [-0.7, 0.59],
+      [-0.52, 0.609],
+      [-0.35, 0.593],
+      [-0.2, 0.543],
+      [-0.05, 0.467],
+      [0.1, 0.393],
+      [0.3, 0.364],
+      [0.3, 0.28],
+      [0.1, 0.33],
+      [-0.05, 0.38],
+      [-0.2, 0.44],
+      [-0.35, 0.48],
+      [-0.52, 0.49],
+      [-0.7, 0.47],
+      [-0.87, 0.43],
+      [-1.03, 0.36],
+      [-1.17, 0.24],
+      [-1.25, 0.06]
+     ],
+     "color": [66, 24, 40],
+     "opacity": 0.88,
+     "blur": 0.06,
+     "finish": "matte",
+     "cut": "lid",
+     "mode": "darken"
+    }
+   ],
+   "handles": [
+    [-1.03, 0.467],
+    [-0.52, 0.609],
+    [-0.05, 0.467]
+   ]
+  },
+  {
+   "id": "lid",
+   "moves": [
+    {
+     "kind": "pats",
+     "along": [
+      [0.1, 0.126],
+      [-0.05, 0.306],
+      [-0.2, 0.299],
+      [-0.35, 0.423],
+      [-0.52, 0.35],
+      [-0.7, 0.401],
+      [-0.87, 0.23],
+      [-1.03, 0.268],
+      [-1.17, 0.09]
+     ],
+     "size": 0.1
+    },
+    {
+     "kind": "pats",
+     "along": [
+      [-1.17, 0.09],
+      [-1.03, 0.268],
+      [-0.87, 0.23],
+      [-0.7, 0.401],
+      [-0.52, 0.35],
+      [-0.35, 0.423],
+      [-0.2, 0.299],
+      [-0.05, 0.306],
+      [0.1, 0.126]
+     ],
+     "size": 0.14,
+     "paints": [
+      0
+     ]
+    },
+    {
+     "kind": "strokes",
+     "along": [
+      [0.3, 0.28],
+      [0.1, 0.33],
+      [-0.05, 0.38],
+      [-0.2, 0.44],
+      [-0.35, 0.48],
+      [-0.52, 0.49],
+      [-0.7, 0.47],
+      [-0.87, 0.43],
+      [-1.03, 0.36],
+      [-1.17, 0.24],
+      [-1.25, 0.06]
+     ],
+     "size": 0.04
+    }
+   ],
+   "text": {
+    "en": {
+     "title": "Gold lid",
+     "tool": "Flat brush",
+     "product": "Concealer, then gold shadow",
+     "how": [
+      "Pat concealer on the lid up to the arc.",
+      "Press the shimmer on top before the concealer dries.",
+      "Go over the edge with a small brush."
+     ],
+     "stop": "When the edge under the arc is sharp and unbroken.",
+     "mistake": "Do not drag the brush: pat."
+    },
+    "it": {
+     "title": "Palpebra oro",
+     "tool": "Pennello piatto",
+     "product": "Correttore, poi ombretto oro",
+     "how": [
+      "Stendi il correttore sulla palpebra a piccoli tocchi, fino all’arco.",
+      "Premi sopra il colore perlato prima che il correttore asciughi.",
+      "Ripassa il bordo con un pennellino."
+     ],
+     "stop": "Quando il bordo sotto l’arco è netto e continuo.",
+     "mistake": "Non trascinare il pennello: picchietta."
+    }
+   },
+   "shapes": [
+    {
+     "points": [
+      [-1.25, 0.06],
+      [-1.17, 0.24],
+      [-1.03, 0.36],
+      [-0.87, 0.43],
+      [-0.7, 0.47],
+      [-0.52, 0.49],
+      [-0.35, 0.48],
+      [-0.2, 0.44],
+      [-0.05, 0.38],
+      [0.1, 0.33],
+      [0.3, 0.28],
+      [0.01, -0.01],
+      [-0.041, 0.082],
+      [-0.098, 0.139],
+      [-0.199, 0.205],
+      [-0.364, 0.253],
+      [-0.552, 0.256],
+      [-0.757, 0.194],
+      [-0.922, 0.097],
+      [-1.05, -0.03]
+     ],
+     "color": [198, 152, 118],
+     "opacity": 0.9,
+     "blur": 0.018,
+     "finish": "pearl",
+     "id": "lid",
+     "fade": [
+      [-1.27, 0],
+      [0.3, 0.28],
+      [0.2, 0.25]
+     ]
+    }
+   ],
+   "handles": [
+    [-1.17, 0.24],
+    [-0.52, 0.49],
+    [0.1, 0.33]
+   ]
+  },
+  {
+   "id": "outer",
+   "moves": [
+    {
+     "kind": "pats",
+     "along": [
+      [-0.02, 0.25],
+      [0.15, 0.32],
+      [0.3, 0.2],
+      [0.45, 0.32],
+      [0.6, 0.4]
+     ],
+     "size": 0.13,
+     "times": 8,
+     "paints": [
+      0
+     ]
+    },
+    {
+     "kind": "circles",
+     "along": [
+      [0.55, 0.42],
+      [0.2, 0.45],
+      [-0.12, 0.4]
+     ],
+     "size": 0.1,
+     "times": 5
+    }
+   ],
+   "text": {
+    "en": {
+     "title": "Navy at the outer corner",
+     "tool": "Small dense brush, then a clean blending brush",
+     "product": "Matte navy shadow",
+     "how": [
+      "Pat the colour on the outer third of the lid, up towards the temple.",
+      "Blend its edge into the crease in small circles."
+     ],
+     "stop": "When the outer corner is dark and has no hard edge towards the lid.",
+     "mistake": "Thin layers: dark powder falls."
+    },
+    "it": {
+     "title": "Blu notte all’esterno",
+     "tool": "Pennellino denso, poi da sfumatura pulito",
+     "product": "Ombretto opaco blu notte",
+     "how": [
+      "Picchietta il colore su il terzo esterno della palpebra, salendo verso la tempia.",
+      "Sfuma il bordo nella piega a piccoli cerchi."
+     ],
+     "stop": "Quando l’angolo esterno è scuro e non stacca verso la palpebra.",
+     "mistake": "Strati sottili: la polvere scura cade."
+    }
+   },
+   "shapes": [
+    {
+     "points": [
+      [0.66, 0.42],
+      [0.45, 0.45],
+      [0.2, 0.47],
+      [0, 0.46],
+      [-0.15, 0.4],
+      [-0.1, 0.28],
+      [0, 0.1],
+      [0.15, 0.02],
+      [0.35, 0.04],
+      [0.5, 0.2]
+     ],
+     "color": [25, 34, 60],
+     "opacity": 0.88,
+     "blur": 0.07,
+     "finish": "matte",
+     "mode": "darken"
+    }
+   ],
+   "handles": [
+    [0.66, 0.42],
+    [0, 0.46]
+   ]
+  },
+  {
+   "id": "liner",
+   "moves": [
+    null,
+    {
+     "kind": "dots",
+     "along": [
+      [0.01, -0.014],
+      [0.56, 0.24],
+      [-0.1, 0.29]
+     ],
+     "mark": [22, 17, 21]
+    },
+    null,
+    {
+     "kind": "strokes",
+     "along": [
+      [0.56, 0.24],
+      [0.4, 0.1],
+      [0.2, 0.06],
+      [0, 0.14],
+      [-0.2, 0.26],
+      [-0.45, 0.29],
+      [-0.7, 0.25],
+      [-0.95, 0.06],
+      [-1.15, -0.07]
+     ],
+     "size": 0.1,
+     "times": 9,
+     "paints": [0, 1]
+    }
+   ],
+   "text": {
+    "en": {
+     "title": "Winged liner",
+     "tool": "Angled brush, then a pen",
+     "product": "Gel liner; liquid pen to refine the tip",
+     "how": [
+      "Elbow on the table, little finger on your face.",
+      "With the eye open mark the 3 dots, on both eyes.",
+      "Check that both tips are at the same height.",
+      "Join them with short strokes from the outside, then fill in."
+     ],
+     "stop": "When the edges are sharp and the two wings match.",
+     "mistake": "Start thin: making it thicker is easy, thinner is not."
+    },
+    "it": {
+     "title": "Eyeliner con ala",
+     "tool": "Pennello angolato, poi pennino",
+     "product": "Eyeliner in gel; pennarello liquido per rifinire la punta",
+     "how": [
+      "Gomito sul tavolo, mignolo sul viso.",
+      "A occhio aperto segna i 3 puntini, su entrambi gli occhi.",
+      "Controlla che le punte siano alla stessa altezza.",
+      "Unisci con tratti corti dall’esterno, poi riempi."
+     ],
+     "stop": "Quando i bordi sono netti e le due ali coincidono.",
+     "mistake": "Parti sottile: ispessire è facile, assottigliare no."
+    }
+   },
+   "shapes": [
+    {
+     "points": [
+      [0.34, 0.23],
+      [0.17, 0.27],
+      [0, 0.35],
+      [-0.17, 0.38],
+      [-0.34, 0.39],
+      [-0.51, 0.38],
+      [-0.568, 0.244],
+      [-0.326, 0.198],
+      [0, 0],
+      [0.32000000000000006, 0.03]
+     ],
+     "color": [34, 26, 30],
+     "opacity": 0.7,
+     "blur": 0.13,
+     "finish": "matte",
+     "mode": "darken",
+     "shadow": true
+    },
+    {
+     "points": [
+      [0.56, 0.24],
+      [0.4, 0.16],
+      [0.2, 0.2],
+      [0, 0.28],
+      [-0.2, 0.31],
+      [-0.4, 0.32],
+      [-0.6, 0.31],
+      [-0.8, 0.24],
+      [-1, 0.06],
+      [-1.18, -0.08],
+      [-1.05, -0.033],
+      [-0.922, 0.097],
+      [-0.757, 0.194],
+      [-0.552, 0.256],
+      [-0.364, 0.253],
+      [-0.199, 0.205],
+      [-0.098, 0.139],
+      [-0.041, 0.082],
+      [0.01, -0.01],
+      [0.14, -0.08],
+      [0.32, -0.04],
+      [0.46, 0.08]
+     ],
+     "color": [20, 16, 19],
+     "opacity": 0.97,
+     "blur": 0.018,
+     "finish": "black"
+    }
+   ],
+   "dots": [
+    [0.01, -0.014],
+    [0.56, 0.24],
+    [-0.1, 0.29]
+   ],
+   "handles": [
+    [0.56, 0.24],
+    [0.4, 0.16],
+    [0.32, -0.04]
+   ]
+  },
+  {
+   "id": "lower",
+   "moves": [
+    {
+     "kind": "strokes",
+     "along": [
+      [0.15, -0.13],
+      [-0.1, -0.23],
+      [-0.42, -0.25]
+     ],
+     "size": 0.08,
+     "times": 6,
+     "paints": [
+      0
+     ]
+    },
+    {
+     "kind": "strokes",
+     "along": [
+      [-0.4, -0.28],
+      [-0.6, -0.25],
+      [-0.84, -0.18]
+     ],
+     "size": 0.08,
+     "times": 5,
+     "paints": [
+      1
+     ]
+    },
+    {
+     "kind": "pats",
+     "along": [
+      [-1.12, -0.1],
+      [-1, -0.07],
+      [-0.85, -0.1],
+      [-0.7, -0.13]
+     ],
+     "size": 0.06,
+     "times": 6,
+     "paints": [
+      2
+     ]
+    }
+   ],
+   "text": {
+    "en": {
+     "title": "Lower lid and inner corner",
+     "tool": "Small blending brush, then a pointed brush",
+     "product": "Navy, burgundy and gold, all safe for the eye area",
+     "how": [
+      "Smudge the navy under the outer half of the lashes.",
+      "Continue towards the nose with the burgundy.",
+      "Pat the gold around the inner corner."
+     ],
+     "stop": "When the two colours meet without a line and the corner catches the light.",
+     "mistake": "Keep glitter and powder off the waterline."
+    },
+    "it": {
+     "title": "Sotto l’occhio e angolo interno",
+     "tool": "Pennellino da sfumatura, poi a punta",
+     "product": "Blu notte, bordeaux e oro, tutti adatti alla zona occhi",
+     "how": [
+      "Sfuma il blu notte sotto la metà esterna delle ciglia.",
+      "Prosegui verso il naso con il bordeaux.",
+      "Picchietta l’oro intorno all’angolo interno."
+     ],
+     "stop": "Quando i due colori si incontrano senza una linea e l’angolo prende luce.",
+     "mistake": "Brillantini e polvere restano sulla pelle, non dentro la rima dell’occhio."
+    }
+   },
+   "shapes": [
+    {
+     "points": [
+      [0.22, -0.06],
+      [0.04, -0.05],
+      [-0.15, -0.16],
+      [-0.4, -0.19],
+      [-0.45, -0.3],
+      [-0.2, -0.33],
+      [0.05, -0.3],
+      [0.2, -0.18]
+     ],
+     "color": [34, 40, 62],
+     "opacity": 0.72,
+     "blur": 0.05,
+     "finish": "matte",
+     "mode": "darken"
+    },
+    {
+     "points": [
+      [-0.4, -0.2],
+      [-0.65, -0.15],
+      [-0.88, -0.11],
+      [-0.8, -0.26],
+      [-0.55, -0.36],
+      [-0.3, -0.38]
+     ],
+     "color": [128, 54, 60],
+     "opacity": 0.6,
+     "blur": 0.06,
+     "finish": "matte"
+    },
+    {
+     "points": [
+      [-1.16, -0.1],
+      [-1.05, -0.02],
+      [-0.95, -0.04],
+      [-0.8, -0.07],
+      [-0.66, -0.12],
+      [-0.72, -0.15],
+      [-0.9, -0.13],
+      [-1.05, -0.15]
+     ],
+     "color": [238, 206, 128],
+     "opacity": 0.92,
+     "blur": 0.02,
+     "finish": "pearl"
+    }
+   ],
+   "handles": [
+    [-0.45, -0.3],
+    [-1.05, -0.02]
+   ]
+  },
+  {
+   "id": "lashes",
+   "moves": [
+    null,
+    null,
+    {
+     "kind": "dots",
+     "along": [
+      [-0.364, 0.253],
+      [0.01, -0.01],
+      [-0.922, 0.097]
+     ],
+     "size": 0.42,
+     "tool": "tweezers",
+     "lashes": true
+    },
+    {
+     "kind": "strokes",
+     "along": [
+      [0.01, -0.01],
+      [-0.041, 0.082],
+      [-0.098, 0.139],
+      [-0.199, 0.205],
+      [-0.364, 0.253],
+      [-0.552, 0.256],
+      [-0.757, 0.194],
+      [-0.922, 0.097],
+      [-1.05, -0.03]
+     ],
+     "size": 0.03
+    }
+   ],
+   "text": {
+    "en": {
+     "title": "False lashes",
+     "tool": "Tweezers",
+     "product": "False lashes and lash glue",
+     "how": [
+      "Measure the lashes and trim them from the outer end.",
+      "Thin glue: wait until it turns tacky.",
+      "Place the centre first, then the corners.",
+      "Cover the band with a thin line of liner."
+     ],
+     "stop": "When the band is hidden and the corners hold.",
+     "mistake": "If the glue is too wet they slide. Stay 2 mm away from the inner corner."
+    },
+    "it": {
+     "title": "Ciglia finte",
+     "tool": "Pinzetta",
+     "product": "Ciglia finte e colla per ciglia",
+     "how": [
+      "Misura le ciglia e accorciale dal lato esterno.",
+      "Colla sottile: aspetta che diventi appiccicosa.",
+      "Appoggia prima il centro, poi gli angoli.",
+      "Copri la fascia con un filo di eyeliner."
+     ],
+     "stop": "Quando la fascia non si vede e gli angoli tengono.",
+     "mistake": "Colla troppo bagnata: scivolano. Stai a 2 mm dall’angolo interno."
+    }
+   },
+   "shapes": [],
+   "dots": [
+    [-0.364, 0.253],
+    [0.01, -0.01],
+    [-0.922, 0.097]
+   ],
+   "handles": [],
+   "line": [
+    [-1.05, -0.03],
+    [-0.922, 0.097],
+    [-0.757, 0.194],
+    [-0.552, 0.256],
+    [-0.364, 0.253],
+    [-0.199, 0.205],
+    [-0.098, 0.139],
+    [-0.041, 0.082],
+    [0.01, -0.01]
+   ],
+   "lashes": {
+    "upper": [
+     [-1.05, -0.03],
+     [-0.922, 0.097],
+     [-0.757, 0.194],
+     [-0.552, 0.256],
+     [-0.364, 0.253],
+     [-0.199, 0.205],
+     [-0.098, 0.139],
+     [-0.041, 0.082],
+     [0.01, -0.01]
+    ],
+    "lower": [
+     [-0.079, -0.106],
+     [-0.165, -0.154],
+     [-0.287, -0.184],
+     [-0.467, -0.181],
+     [-0.653, -0.136]
+    ]
+   }
+  }
+ ]
+}
