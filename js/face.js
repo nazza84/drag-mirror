@@ -8,9 +8,9 @@ const LIPS = [61, 185, 40, 39, 37, 0, 267, 269, 270, 409, 291, 375, 321, 405, 31
 export const PARTS = {
   cheeks: { tone: 'dark', line: .07, force: .8, on: [[93, 137, 147, 187, 207], [323, 366, 376, 411, 427]] },
   temples: { tone: 'dark', line: .07, force: .7, on: [[127, 162, 21, 54, 103], [356, 389, 251, 284, 332]] },
-  jaw: { tone: 'dark', line: .05, force: .8, on: [[58, 172, 136, 150, 149, 176], [288, 397, 365, 379, 378, 400]] },
+  jaw: { tone: 'dark', line: .06, force: 1, on: [[58, 172, 136, 150, 149, 176], [288, 397, 365, 379, 378, 400]] },
   noseSides: { tone: 'dark', line: .032, force: .9, on: [[193, 122, 196, 3, 51, 45], [417, 351, 419, 248, 281, 275]] },
-  lipShade: { tone: 'dark', line: .02, force: .5, on: [[83, 18, 313]] },
+  lipShade: { tone: 'dark', line: .025, force: .8, on: [[83, 18, 313]] },
   underEyes: { tone: 'pale', line: 0, force: .65, on: [[232, 231, 230, 229, 118, 101, 142], [452, 451, 450, 449, 347, 330, 371]] },
   noseBridge: { tone: 'pale', line: .02, force: 1, on: [[168, 6, 197, 195, 5]] },
   noseTip: { tone: 'pale', line: .04, force: 1, on: [[4, 4]] },
