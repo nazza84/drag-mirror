@@ -35,7 +35,9 @@ Then open http://localhost:8766. Use neutral light in front of your face and kee
 - The liner check has been tested on simulated strokes on one face, not yet on real make-up. It ignores differences below about 3 mm.
 - Both photos must come from the same camera, position and light. If they differ too much the app says so instead of guessing.
 - Heavy liner shifts the tracked corner of the eye, so guides for the steps after it can be slightly off.
-- When a hand covers the eye, the guide is placed from the rest of the face. In simulations it was usually off by 0.04-0.09 eye widths (1-3 mm), up to 0.2 (6 mm) very close to the camera.
+- When a hand covers the eye, the guide is placed from the rest of the face. In simulations it was usually off by 0.04-0.09 eye widths (1-3 mm), up to 0.2-0.3 (6-9 mm) very close to the camera.
+- Very close up, with only the eye in view, the guide follows a picture of the eye taken moments before. So the mirror must see the whole face for a moment first.
+- The tracker can also follow the mouth, but there is no lip look yet.
 - Only the liner step has a check so far.
 
 ## Safety
@@ -50,7 +52,7 @@ Use products made for the eye area. If something burns or your eye waters, stop 
 | `js/geometry.js` | Fits the shapes to a face |
 | `js/render.js` | Simulated make-up and guide drawing |
 | `js/mirror.js`, `js/confidence.js` | Live mirror, and how the guide holds on when the eye is covered |
-| `js/glue.js` | Makes the guide move with the skin, by comparing consecutive frames |
+| `js/glue.js` | Makes the guide move with the skin, by comparing consecutive frames, and recognises the eye when the rest of the face is out of view |
 | `js/align.js`, `js/check.js`, `js/inspect.js` | Liner check |
 | `js/strings.js` | Texts in both languages |
 

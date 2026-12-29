@@ -66,7 +66,7 @@ assert.ok(run(() => .2, undefined, undefined, 60).slice(5).every(s => s === 'cov
   assert.ok(darkness(eye) < .2 && darkness(hand) > .5);
   assert.equal(s[9], 'ok'); assert.equal(s[14], 'covered'); assert.equal(s[30], 'ok'); }
 { // the guide follows the skin even when the model says nothing
-  const { Glue } = await import('../js/glue.js'), W = 192, H = 176, shot = (dx, dy) => { const g = new Float32Array(W * H); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const a = x - dx, b = y - dy; g[y * W + x] = 120 + 30 * Math.sin(a / 7) * Math.cos(b / 9) + 20 * Math.sin((a + 2 * b) / 13); } return { g, W, H, left: 0, top: 0, z: 1 }; };
+  const { Glue } = await import('../js/glue.js'), W = 192, H = 176, shot = (dx, dy) => { const g = new Float32Array(W * H); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const a = x - dx, b = y - dy; g[y * W + x] = 120 + 30 * Math.sin(a / 7) * Math.cos(b / 9) + 20 * Math.sin((a + 2 * b) / 13); } return { g, W, H, left: 0, top: 0, z: 1, frame: { W: Infinity, H: Infinity } }; };
   const P = []; for (const k of [...firm('left'), 263, 362]) P[k] = [96, 88]; P[33] = [40, 80]; P[263] = [150, 80]; P[362] = [118, 80];
   const G = new Glue; G.follow(shot(0, 0), P, 'left', 32, 33); G.correct(P); let X;
   for (let k = 1; k < 9; k++) X = G.follow(shot(k * 1.5, -k), null, 'left', 32, 33);
@@ -78,6 +78,12 @@ assert.ok(run(() => .2, undefined, undefined, 60).slice(5).every(s => s === 'cov
   const c = Math.cos(.3), s = Math.sin(.3), moved = still.map(([x, y, z]) => [1.1 * (c * x + s * z) + 20, 1.1 * y - 9, 1.1 * (c * z - s * x)]), seen = moved.map(p => [...p]); seen[263] = [0, 0, 0]; seen[362] = [9, 9, 9];
   const Q = A.hold(seen, 'left'); for (const k of [263, 362]) for (const j of [0, 1]) assert.ok(Math.abs(Q[k][j] - moved[k][j]) < .01, 'follows the face');
   assert.equal(A.hold(seen.map(([x, y, z], k) => [k === 10 ? x + 90 : x, y, z]), 'left'), null, 'unreliable face'); }
+{ // the remembered eye is found again after a jump, even with a brush in front, and not where there is something else
+  const { Memory, picture } = await import('../js/glue.js'), X = [[64, 80], [128, 80]], M = new Memory;
+  const scene = (dx, dy, k, brush) => { const W = 192, H = 160, d = new Uint8Array(W * H * 4); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const a = (x - 96 - dx) / k, b = (y - 80 - dy) / k, v = brush && x > 110 && x < 135 ? 30 : 128 + 40 * Math.sin(a / 7 + Math.cos(b / 11)) + 35 * Math.sin(b / 6 + a / 19) + 25 * Math.cos((a * a + b * b) / 900); d.fill(v, 4 * (y * W + x), 4 * (y * W + x) + 3); } return picture(d, W, H, 0, 0, 1); };
+  assert.equal(M.find(scene(0, 0, 1), X, [0, 1]), null, 'nothing remembered yet'); M.keep(scene(0, 0, 1), X, [96, 80], 64, 0, 0);
+  for (const brush of [false, true]) { const m = M.find(scene(24, -10, 1.05, brush), X, [0, 1]); assert.ok(m.score > .6, 'recognised, brush ' + brush + ': ' + m.score); X.forEach(([x, y], k) => assert.ok(Math.hypot(m.X[k][0] - (120 + (x - 96) * 1.05), m.X[k][1] - 70) < 2, 'found again')); }
+  const other = Uint8Array.from({ length: 192 * 160 * 4 }, (_, k) => 128 + 60 * Math.sin((k >> 2) % 192 / 3) * Math.cos(((k >> 2) / 192 | 0) / 4)); assert.ok(!(M.find(picture(other, 192, 160, 0, 0, 1), X, [0, 1])?.score > .6), 'something else'); }
 console.log('confidence: ok');
 { // every text exists in both languages, and every key used by the page exists
   const { texts } = await import('../js/strings.js'), html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');

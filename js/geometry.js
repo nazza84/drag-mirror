@@ -4,9 +4,12 @@ export const EYES = {
   left: { e: 263, i: 362, up: [263, 466, 388, 387, 386, 385, 384, 398, 362], low: [263, 249, 390, 373, 374, 380, 381, 382, 362], temple: [454, 356, 389, 251, 284] },
 };
 
+// Areas the mirror can follow. Lips move on their own much more than eyelids.
+export const ZONES = { ...EYES, mouth: { e: 291, i: 61, up: [291, 409, 270, 269, 267, 0, 37, 39, 40, 185, 61], low: [291, 375, 321, 405, 314, 17, 84, 181, 91, 146, 61], temple: [] } };
+
 // P: face points in pixels. Works for both eyes, mirrored images included.
 export function frameOf(P, eye) {
-  const o = EYES[eye], E = P[o.e], I = P[o.i], w = Math.hypot(E[0] - I[0], E[1] - I[1]);
+  const o = ZONES[eye], E = P[o.e], I = P[o.i], w = Math.hypot(E[0] - I[0], E[1] - I[1]);
   const u = [(E[0] - I[0]) / w, (E[1] - I[1]) / w];
   const n = u[0] > 0 ? [u[1], -u[0]] : [-u[1], u[0]]; // perpendicular pointing up (screen y grows downwards)
   const px = ([x, y]) => [E[0] + (u[0] * x + n[0] * y) * w, E[1] + (u[1] * x + n[1] * y) * w];

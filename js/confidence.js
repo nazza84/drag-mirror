@@ -1,4 +1,4 @@
-import { EYES } from './geometry.js';
+import { ZONES } from './geometry.js';
 import { rigid } from './align.js';
 // Tracking reports a face even behind a hand, so doubt has to be recognised here.
 
@@ -33,7 +33,10 @@ export class Confidence {
 }
 
 // Points a hand at one eye rarely covers: nose, forehead, the other eye.
-export const firm = eye => [168, 6, 197, 195, 5, 4, 1, 2, 9, 8, 151, 10, EYES[eye === 'left' ? 'right' : 'left'].e, EYES[eye === 'left' ? 'right' : 'left'].i];
+export const firm = eye => eye === 'mouth' ? [168, 6, 197, 195, 5, 4, 9, 8, 33, 133, 263, 362] : [168, 6, 197, 195, 5, 4, 1, 2, 9, 8, 151, 10, ZONES[eye === 'left' ? 'right' : 'left'].e, ZONES[eye === 'left' ? 'right' : 'left'].i];
+
+/** Eye width: the unit of every distance here, for the mouth too. */
+export const widthOf = (P, o) => o === ZONES.mouth ? Math.hypot(P[33][0] - P[263][0], P[33][1] - P[263][1]) / 3 : Math.hypot(P[o.e][0] - P[o.i][0], P[o.e][1] - P[o.i][1]);
 
 /** While the eye is covered, places it from the rest of the face, as it was before the hand arrived. */
 export class Anchor {
@@ -42,8 +45,8 @@ export class Anchor {
   learn(P, G, t) { this.past.push({ P: P.map((p, k) => [p[0], p[1], G[k][2]]), t }); while (this.past.length > 1 && t - this.past[1].t > 700) this.past.shift(); }
   /** Returns the points moved with the face, or null when the face has turned too much or is not reliable either. */
   hold(P, eye) {
-    const old = this.past[0]?.P, o = EYES[eye]; if (!old) return null;
-    const f = firm(eye), move = rigid(f.map(k => old[k]), f.map(k => P[k])), Q = old.map(move), w = Math.hypot(Q[o.e][0] - Q[o.i][0], Q[o.e][1] - Q[o.i][1]);
+    const old = this.past[0]?.P, o = ZONES[eye]; if (!old) return null;
+    const f = firm(eye), move = rigid(f.map(k => old[k]), f.map(k => P[k])), Q = old.map(move), w = widthOf(Q, o);
     // shortcut: 0.12 eye widths (about 3-4 mm) measured on one face, retune when more people use it
     return f.every(k => Math.hypot(Q[k][0] - P[k][0], Q[k][1] - P[k][1]) < .12 * w) ? Q : null;
   }

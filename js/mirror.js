@@ -1,21 +1,23 @@
-import { EYES, frameOf } from './geometry.js';
+import { EYES, ZONES, frameOf } from './geometry.js';
 import { frameTo } from './crop.js';
 import { guide } from './render.js';
 import { videoNet } from './net.js';
 import { openCamera, upright, bordered, unborder } from './camera.js';
-import { Glue, VIEW, picture, thumbnail } from './glue.js';
-import { Anchor, Confidence, firm, THUMB, darkness } from './confidence.js';
+import { Glue, Memory, WIDE, CLOSE, picture, thumbnail } from './glue.js';
+import { Anchor, Confidence, firm, widthOf, THUMB, darkness } from './confidence.js';
 
-const NEEDED = [...new Set([...firm('left'), ...firm('right'), ...Object.values(EYES).flatMap(o => [o.e, o.i, ...o.up, ...o.low])])];
+const NEEDED = [...new Set([...firm('left'), ...firm('right'), ...Object.values(ZONES).flatMap(o => [o.e, o.i, ...o.up, ...o.low])])];
+const middle = (P, o) => [0, 1].map(j => (P[o.e][j] + P[o.i][j]) / 2);
 const CLOSURE = { right: 'eyeBlinkRight', left: 'eyeBlinkLeft' };
 
 /** Live mirror. options(): { eye, step, ad(frame), temple, whole, turn }; temple comes from the photo, so the wing does not change as the head turns. notify(key) tells why the guide is hidden. */
 export class Mirror {
   constructor(canvas, options, notify) {
     this.ctx = canvas.getContext('2d'); this.options = options; this.notify = notify; this.video = Object.assign(document.createElement('video'), { muted: true, playsInline: true });
-    this.closest = 0; this.run = 0; this.fps = 0; this.straight = document.createElement('canvas').getContext('2d', { alpha: false }); this.border = document.createElement('canvas').getContext('2d', { alpha: false }); this.patch = new OffscreenCanvas(VIEW.W, VIEW.H).getContext('2d', { willReadFrequently: false }); this.reset(); // reading it back from the GPU is three times faster
+    this.closest = 0; this.run = 0; this.fps = 0; this.straight = document.createElement('canvas').getContext('2d', { alpha: false }); this.border = document.createElement('canvas').getContext('2d', { alpha: false }); this.patch = new OffscreenCanvas(WIDE.W, WIDE.H).getContext('2d', { willReadFrequently: false }); this.reset(); // reading it back from the GPU is three times faster
   }
-  reset() { this.glue = new Glue; this.anchor = new Anchor; this.width = 0; this.trust = { right: new Confidence, left: new Confidence }; this.view = null; this.seen = 0; this.last = 0; this.sure = this.judged = 0; this.rested = false; this.state = 'lost'; this.previous = 0; this.lastTime = -1; }
+  reset() { this.glue = new Glue; this.forget(); this.usable = false; this.width = 0; this.trust = { right: new Confidence, left: new Confidence, mouth: new Confidence }; this.view = null; this.seen = 0; this.last = 0; this.sure = this.judged = 0; this.rested = false; this.state = 'lost'; this.previous = 0; this.lastTime = -1; }
+  forget() { this.anchor = new Anchor; this.memory = new Memory; this.bias = this.where = null; this.recognised = this.same = 0; }
   async start(camera) {
     const run = ++this.run; this.notify('starting'); this.turnOff();
     const stream = await openCamera(camera);
@@ -32,35 +34,56 @@ export class Mirror {
     const video = this.video; if (!video.videoWidth || video.currentTime === this.lastTime) return; this.lastTime = video.currentTime;
     const now = performance.now(), { eye, step, ad, temple, whole, turn } = this.options();
     const v = turn ? upright(video, turn, this.straight) : video, W = v.videoWidth ?? v.width, H = v.videoHeight ?? v.height;
-    if (eye !== this.eye) { this.eye = eye; this.anchor = new Anchor; this.glue.reset(); }
+    if (eye !== this.eye) { this.eye = eye; this.forget(); this.glue.reset(); }
     // The model is slow and the skin is enough for one frame: once the eye is held, the model works every other frame.
     const rest = this.glue.settled && !this.rested; this.rested = rest; const wide = bordered(v, W, H, this.border);
-    const o = EYES[eye], r = rest ? null : this.net?.detectForVideo(wide, now), faces = r?.faceLandmarks ?? [], size = L => Math.hypot(L[33].x - L[263].x, L[33].y - L[263].y);
+    const o = ZONES[eye], lips = eye === 'mouth', own = [...o.up, ...o.low].filter(k => lips || (k !== o.e && k !== o.i)), r = rest ? null : this.net?.detectForVideo(wide, now), faces = r?.faceLandmarks ?? [], size = L => Math.hypot(L[33].x - L[263].x, L[33].y - L[263].y);
     const n = faces.length > 1 && size(faces[1]) > size(faces[0]) ? 1 : 0, L = faces[n]?.map(p => unborder(p, W, H)); // whoever is nearer is the one at the mirror
     if (this.previous) this.fps += .05 * (1000 / (now - this.previous) - this.fps); this.previous = now;
-    let P, state = 'lost', held = false;
+    let P, state = 'lost', held = false, G = null, w = this.width;
+    if (!rest) this.usable = false;
     if (L) {
-      const w = Math.hypot(L[o.e][0] - L[o.i][0], L[o.e][1] - L[o.i][1]), G = []; for (const k of NEEDED) G[k] = L[k];
-      this.width = w; const pic = this.look(this.glue.X?.[168] ?? G[168], w, W, H); P = this.glue.follow(pic, G, eye, w, now - this.last);
-      const since = now - this.judged; this.judged = now;
-      const gap = P && this.glue.settled ? Math.max(...[o.e, o.i].map(k => Math.hypot(P[k][0] - G[k][0], P[k][1] - G[k][1]))) / w : 0;
+      // With most of the face out of the picture the model guesses, and does not know it.
+      this.usable = firm(eye).filter(k => L[k][0] > 0 && L[k][0] < W && L[k][1] > 0 && L[k][1] < H).length > firm(eye).length / 2;
+      if (this.usable) { w = widthOf(L, o); G = []; for (const k of NEEDED) { const b = this.bias ?? [0, 0]; G[k] = [L[k][0] + b[0] * w, L[k][1] + b[1] * w, L[k][2]]; } }
+    }
+    const from = this.glue.X ?? G ?? this.where;
+    if (from) P = this.glue.follow(this.look(from[168], w, WIDE, W, H), G, eye, w, now - this.last) ?? undefined; this.last = now;
+    if (G) {
+      const since = now - this.judged; this.judged = now; this.seen = now; const known = P && now - this.recognised < 300;
+      const gap = P && this.glue.settled ? Math.max(...(lips ? [2, 4] : [o.e, o.i]).map(k => Math.hypot(P[k][0] - G[k][0], P[k][1] - G[k][1]))) / w : 0;
       const b = Object.fromEntries(r.faceBlendshapes[n]?.categories.map(c => [c.categoryName, c.score]) ?? []);
-      const dark = darkness(thumbnail(pic, [0, 1].map(j => (G[o.e][j] + G[o.i][j]) / 2), w, THUMB));
-      for (const n in EYES) { const s = this.trust[n].next(n === eye ? gap : 0, b[CLOSURE[n]], n === eye ? dark : null, since); if (n === eye) state = s; }
-      if (state === 'ok' || state === 'lookingDown') { if (this.trust[eye].restart) this.glue.reset(); P = this.glue.correct(G); if (this.glue.settled) this.anchor.learn(P, G, now); this.sure = now; }
-      else {
+      const dark = lips ? null : darkness(thumbnail(this.glue.pic, middle(G, o), w, THUMB));
+      for (const n in this.trust) { const s = this.trust[n].next(n === eye ? gap : 0, b[CLOSURE[n]] ?? 0, n === eye ? dark : null, since); if (n === eye) state = s; }
+      const open = state === 'ok' || state === 'lookingDown';
+      if (known) { // Once the picture of the eye is recognised, it knows better than the model where the eye is, and shows how much the model is off.
+        this.sure = now; held = !open;
+        if (open) { this.bias ??= [0, 0]; for (const j of [0, 1]) this.bias[j] += .1 * ((P[o.e][j] + P[o.i][j] - G[o.e][j] - G[o.i][j]) / 2) / w; if (w / W < .25) P = this.glue.correct(G, 0, own, 2); if (this.glue.settled) this.anchor.learn(P, G, now); }
+      } else if (open) {
+        if (this.trust[eye].restart) this.glue.reset();
+        P = this.glue.correct(G, .5, own, lips ? 10 : 2); if (this.glue.settled) this.anchor.learn(P, G, now); this.sure = now;
+      } else {
         const Q = this.anchor.hold(G, eye); held = true;
         if (Q) { P = this.glue.correct(Q); this.sure = now; }
         else if (!P || now - this.sure > 700) { this.glue.reset(); P = G; held = false; } // otherwise the skin alone is enough for a moment
       }
-      if ([o.e, o.i].some(k => P[k][0] < 0 || P[k][0] > W || P[k][1] < 0 || P[k][1] > H)) { state = 'outside'; held = false; }
-      this.seen = this.last = now; if (state === 'ok' || state === 'lookingDown') this.closest = Math.max(this.closest, w / W);
-    } else {
-      // The model lost the face: for a moment the skin alone is enough.
-      if (this.glue.X && now - this.seen < 1000) P = this.glue.follow(this.look(this.glue.X[168], this.width, W, H), null, eye, this.width, now - this.last) ?? undefined;
-      if (P && rest) { state = this.state; held = this.held; } else held = !!P;
-      if (!P) this.glue.reset(); this.last = now;
+    } else if (from) {
+      // Between two looks of the model, or when it loses the face: the skin, and the picture of the eye.
+      if (rest && P) { state = this.state; held = this.held; }
+      const at = P ?? from, u = widthOf(at, o), c = middle(at, o), close = this.look(c, u, CLOSE, W, H), m = this.memory.find(close, at, [o.e, o.i]);
+      // A picture taken with the head straight is misleading once it turns: as long as the model sees the whole face, it knows better.
+      const same = Math.abs(this.glue.side - this.memory.key?.side) < .02 && Math.abs(this.glue.turn) < .1;
+      if (m?.score > .6 && (!this.usable || (!lips && (same || u / W > .25)))) {
+        P = this.glue.correct(m.X, 2, this.usable && u / W < .25 ? own : []); this.recognised = this.sure = this.seen = now; w = m.w; if (state === 'lost') state = 'ok';
+      } else if (state === 'lost') { if (P && now - this.sure < 1000) held = true; else { this.glue.reset(); P = undefined; } }
+      // The first picture is taken with the whole face in view; later ones only when the make-up has changed it, or a small error would add up.
+      if (this.memory.key?.rough && state === 'ok' && !held && this.usable && u / W < .2) { this.memory = new Memory; this.bias = null; } // taken from too close, where the model is less precise
+      const key = this.memory.key; if (m?.score > .85 || !key) this.same = now;
+      if (P && state === 'ok' && !held && this.glue.settled && (key ? m?.score > .6 && now - this.same > 2000 : this.usable)) { this.memory.keep(close, P, c, u, now, this.glue.side); this.memory.key.rough = key ? key.rough : u / W > .25; }
     }
+    this.width = w; if (P) this.where = P;
+    if (P && [o.e, o.i].some(k => P[k][0] < 0 || P[k][0] > W || P[k][1] < 0 || P[k][1] > H)) { state = 'outside'; held = false; }
+    if (P && state === 'ok') this.closest = Math.max(this.closest, widthOf(P, o) / W);
     this.state = state; this.held = held;
     const visible = held || state === 'ok' || state === 'lookingDown';
 
@@ -70,11 +93,11 @@ export class Mirror {
     if (this.net) this.notify({ ok: '', lookingDown: 'lookingDown', covered: held ? 'held' : 'covered', closed: held ? 'closed' : 'covered', outside: 'outside',
       lost: now - this.seen > 700 ? 'tooClose' : null }[state]);
   }
-  // Small grey picture around the nose bridge, taken from the bordered frame.
-  look(c, w, W, H) {
-    const b = this.border.canvas, z = VIEW.W / (2 * VIEW.reach * w), left = c[0] - VIEW.reach * w, top = c[1] - VIEW.H / 2 / z, k = b.width / 2 / W;
-    this.patch.drawImage(b, left * k + b.width / 4, top * k + b.height / 4, VIEW.W / z * k, VIEW.H / z * k, 0, 0, VIEW.W, VIEW.H);
-    return picture(this.patch.getImageData(0, 0, VIEW.W, VIEW.H).data, VIEW.W, VIEW.H, left, top, z);
+  // Small grey picture of the frame around c.
+  look(c, w, size, W, H) {
+    const b = this.border.canvas, z = size.W / (2 * size.reach * w), left = c[0] - size.reach * w, top = c[1] - size.H / 2 / z, k = b.width / 2 / W;
+    this.patch.fillStyle = '#777'; this.patch.fillRect(0, 0, size.W, size.H); this.patch.drawImage(b, left * k + b.width / 4, top * k + b.height / 4, size.W / z * k, size.H / z * k, 0, 0, size.W, size.H);
+    return picture(this.patch.getImageData(0, 0, size.W, size.H).data, size.W, size.H, left, top, z, { W, H });
   }
   // Follows the eye gently; when tracking is in doubt it stays where it was, so the mirror is still useful.
   framing(P, sure, o, W, H, ratio, whole, eye) {
