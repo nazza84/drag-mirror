@@ -146,7 +146,7 @@ const nearest = q => handles().map(h => { const a = t.px(ad()(h)); return { h, a
 B.addEventListener('pointerdown', e => { const q = pointOf(e), m = nearest(q); if (m) { held = { h: m.h, off: [m.a[0] - q[0], m.a[1] - q[1]] }; B.setPointerCapture(e.pointerId); e.preventDefault(); } });
 B.addEventListener('touchstart', e => { if (nearest(pointOf(e.changedTouches[0]))) e.preventDefault(); }, { passive: false }); // the page scrolls, except while a handle is held
 B.addEventListener('pointermove', e => {
-  if (!held) return; const q = pointOf(e); moves[side] = drag(moves[side], held.h, ad()(held.h), t.units([q[0] + held.off[0], q[1] + held.off[1]]));
+  if (!held) return; const q = pointOf(e); moves[side] = drag(moves[side], held.h, ad()(held.h), ad().allowed(held.h, t.units([q[0] + held.off[0], q[1] + held.off[1]])));
   if ($('equal').checked) moves[side === 'right' ? 'left' : 'right'] = moves[side].map(s => ({ ...s })); drawBoard();
 });
 for (const n of ['pointerup', 'pointercancel']) B.addEventListener(n, () => { if (held) { held = null; saveShape(); } });

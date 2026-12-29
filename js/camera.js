@@ -15,8 +15,8 @@ export function bordered(v, W, H, ctx) {
   ctx.fillStyle = '#777'; ctx.fillRect(0, 0, w * 2, h * 2); ctx.drawImage(v, w / 2, h / 2, w, h);
   return c;
 }
-/** From a point on the bordered picture (0-1) to pixels of the original. */
-export const unborder = (p, W, H) => [(p.x * 2 - .5) * W, (p.y * 2 - .5) * H];
+/** From a point on the bordered picture (0-1) to pixels of the original; the third number is depth, on the same scale. */
+export const unborder = (p, W, H) => [(p.x * 2 - .5) * W, (p.y * 2 - .5) * H, p.z * 2 * W];
 /** Turns the video of a camera mounted on its side. degrees: 0, 90, 180, 270 clockwise; scale shrinks the canvas. */
 export function upright(video, degrees, ctx, scale = 1) {
   const { videoWidth: w, videoHeight: h } = video, c = ctx.canvas, sideways = degrees % 180 !== 0;

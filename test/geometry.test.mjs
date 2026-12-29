@@ -1,7 +1,7 @@
 // node test/geometry.test.mjs
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { EYES, frameOf, adapter, displace, drag } from '../js/geometry.js';
+import { EYES, frameOf, adapter, displace, drag, curve } from '../js/geometry.js';
 const recipe = JSON.parse(readFileSync(new URL('../recipes/purple.json', import.meta.url)));
 const close = (a, b, e = 1e-6) => assert.ok(Math.hypot(a[0] - b[0], a[1] - b[1]) < e, `${a} != ${b}`);
 
@@ -23,7 +23,7 @@ for (const [eye, dir] of [['right', -1], ['left', 1], ['right', 1], ['left', -1]
 const d = face('right', -1), s = face('left', 1);                    // mirrored around x=500
 { const a = d.px([.7, .4]), b = s.px([.7, .4]); close([1000 - a[0], a[1]], b); }
 { const ad = adapter(recipe, face('right', -1, 200, 0, .05));         // higher lid: the lash line follows, the wing does not
-  const lash = recipe.lid.up[4]; close(ad(lash), [lash[0], lash[1] + .05]); close(ad([.754, .458]), [.754, .458]);
+  const lash = recipe.lid.up[4]; close(ad(lash), [lash[0], lash[1] + .05 + .03]); close(ad([.754, .458]), [.754, .458]);
   assert.ok(ad([-.401, .45])[1] - .45 < .05 && ad([-.401, .45])[1] > .45); }
 { const h = [.754, .458], target = [.9, .5]; let sp = drag([], h, h, target);
   close(displace(h, sp), target);                                           // the handle lands where you take it
@@ -41,32 +41,43 @@ for (const p of recipe.steps) {
 }
 console.log('geometry and recipe: ok');
 
-// Confidence: a moving head is fine, a jumping eye is not.
+{ // no line or area ever enters the open eye, whatever the lids and the hand-made changes
+  for (const [name, tall, tilt] of [['usual', 1, 0], ['narrow', .55, 0], ['round', 1.5, 0], ['slanted', 1, .06], ['drooping', .8, -.06]]) for (const moves of [[], [{ x: -.568, y: .463, dx: .1, dy: -.5 }, { x: -.197, y: -.163, dx: 0, dy: .4 }]]) {
+    const bend = q => q.map(([x, y]) => [x, y * tall + tilt * Math.sin(Math.PI * x) * -1]), t = { w: 200, temple: [], up: bend(recipe.lid.up), low: bend(recipe.lid.low) }, ad = adapter(recipe, t, moves);
+    const level = (c, x) => { for (let k = 1; k < c.length; k++) if (x <= c[k - 1][0] && x >= c[k][0]) return c[k - 1][1] + (c[k][1] - c[k - 1][1]) * (x - c[k - 1][0]) / (c[k][0] - c[k - 1][0]); };
+    for (const p of recipe.steps) for (const q of [...p.shapes.flatMap(f => curve(f.points, true)), ...curve(p.line ?? [[2, 2], [2, 2]]), ...(p.dots ?? [])].map(ad)) if (q[0] < 0 && q[0] > -1) assert.ok(q[1] >= level(t.up, q[0]) || q[1] <= level(t.low, q[0]), `${name} ${p.id} ${q}`);
+  } }
+{ // a handle dragged into the eye stops at the edge and comes straight back out
+  const t = { w: 200, temple: [], ...recipe.lid }, h = [-.568, .463]; let m = [];
+  for (const y of [.3, .1, 0, -.1, 0, .3, .4]) { const ad = adapter(recipe, t, m); m = drag(m, h, ad(h), ad.allowed(h, [-.568, y])); }
+  close(adapter(recipe, t, m)(h), [-.568, .4]); }
+console.log('off the eye: ok');
+
+// Confidence: covered, closed, looking down.
 import { Anchor, Confidence, darkness, firm } from '../js/confidence.js';
-const points = (dx, dy, e = [0, 0]) => { const P = []; for (const k of [168, 6, 197]) P[k] = [500 + dx, 300 + dy]; P[33] = [300 + dx + e[0], 300 + dy + e[1]]; P[133] = [440 + dx + e[0], 300 + dy + e[1]]; return P; };
-const noise = (() => { let s = 1; return a => ((s = s * 16807 % 2147483647) / 2147483647 - .5) * 2 * a; })();
-const run = (f, closure = () => .08) => { const F = new Confidence; let r; const seen = []; for (let k = 0; k < 90; k++) seen.push(r = F.next(f(k), EYES.right, closure(k))); return seen; };
-assert.ok(run(() => points(0, 0, [noise(.5), noise(.5)])).every(s => s === 'ok'), 'still');
-assert.ok(run(k => points(200 * Math.sin(k / 12), 30 * Math.sin(k / 9), [12 * Math.sin(k / 12), 0])).every(s => s === 'ok'), 'moving head');
-{ const v = run(k => points(0, 0, k > 30 && k < 60 ? [noise(5), noise(5)] : [0, 0])); assert.equal(v[29], 'ok'); assert.equal(v[50], 'covered'); assert.equal(v[89], 'ok'); }
-{ const v = run(() => points(0, 0), k => k > 60 ? .65 : k > 40 ? .44 : .07); assert.equal(v[40], 'ok'); assert.equal(v[59], 'lookingDown'); assert.equal(v[80], 'closed'); }
-{ const v = run(() => points(0, 0), k => k > 40 ? .25 : .09); assert.equal(v[60], 'ok', 'the other eye stays open'); }
-{ // dropped frames while the head moves: no false alarm
-  const F = new Confidence; let T = 0; const seen = [];
-  for (let k = 0; k < 120; k++) { const ms = k % 17 === 0 ? 400 : k % 5 === 0 ? 66 : 33; T += ms; seen.push(F.next(points(0, 0, [25 * Math.sin(T / 400), 0]), EYES.right, .08, ms)); }
-  assert.ok(seen.every(s => s === 'ok'), 'stalls'); }
-{ const img = f => Uint8ClampedArray.from({ length: 24 * 16 * 4 }, (_, k) => { const p = k >> 2; return f(p % 24, p / 24 | 0); });
-  const eye = img((x, y) => (x - 12) ** 2 + (y - 8) ** 2 < 9 ? 12 : 130), hand = img(x => x % 8 ? 130 : 95), F = new Confidence, s = [];
+const run = (gap, closure = () => .08, dark = () => 0, n = 90) => { const F = new Confidence; return Array.from({ length: n }, (_, k) => F.next(gap(k), closure(k), dark(k))); };
+assert.ok(run(k => k % 9 ? .03 : .15).every(s => s === 'ok'), 'one bad frame is not a hand');
+{ const v = run(k => k > 30 && k < 60 ? .18 : .02); assert.equal(v[29], 'ok'); assert.equal(v[40], 'covered'); assert.equal(v[70], 'ok'); }
+assert.ok(run(() => .2, undefined, undefined, 60).slice(5).every(s => s === 'covered') && run(() => .2, undefined, undefined, 100).slice(60).includes('ok'), 'the model is believed again after a while');
+{ const v = run(() => 0, k => k > 60 ? .65 : k > 40 ? .44 : .07); assert.equal(v[40], 'ok'); assert.equal(v[59], 'lookingDown'); assert.equal(v[80], 'closed'); }
+{ const v = run(() => 0, k => k > 40 ? .25 : .09); assert.equal(v[60], 'ok', 'the other eye stays open'); }
+{ const img = f => Float32Array.from({ length: 24 * 16 }, (_, p) => f(p % 24, p / 24 | 0));
+  const eye = img((x, y) => (x - 12) ** 2 + (y - 8) ** 2 < 9 ? 12 : 130), hand = img(x => x % 8 ? 130 : 95), s = run(() => 0, undefined, k => darkness(k > 9 && k < 25 ? hand : eye));
   assert.ok(darkness(eye) < .2 && darkness(hand) > .5);
-  for (let k = 0; k < 40; k++) s.push(F.next(points(0, 0), EYES.right, .08, 33, darkness(k > 9 && k < 25 ? hand : eye)));
   assert.equal(s[9], 'ok'); assert.equal(s[14], 'covered'); assert.equal(s[30], 'ok'); }
-{ // covered eye: follows the face, ignores the disturbed eye points, gives up when the face turns
-  const A = new Anchor, all = [...firm('left'), 263, 362], still = []; all.forEach((k, i) => { still[k] = [300 + 37 * (i * 5 % 11), 200 + 29 * (i * 7 % 13)]; }); still[263] = [640, 300]; still[362] = [500, 300];
+{ // the guide follows the skin even when the model says nothing
+  const { Glue } = await import('../js/glue.js'), W = 192, H = 176, shot = (dx, dy) => { const g = new Float32Array(W * H); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const a = x - dx, b = y - dy; g[y * W + x] = 120 + 30 * Math.sin(a / 7) * Math.cos(b / 9) + 20 * Math.sin((a + 2 * b) / 13); } return { g, W, H, left: 0, top: 0, z: 1 }; };
+  const P = []; for (const k of [...firm('left'), 263, 362]) P[k] = [96, 88]; P[33] = [40, 80]; P[263] = [150, 80]; P[362] = [118, 80];
+  const G = new Glue; G.follow(shot(0, 0), P, 'left', 32, 33); G.correct(P); let X;
+  for (let k = 1; k < 9; k++) X = G.follow(shot(k * 1.5, -k), null, 'left', 32, 33);
+  assert.ok(Math.hypot(X[263][0] - 162, X[263][1] - 72) < .5, `skin: ${X[263]}`); }
+{ // covered eye: follows the face even when the head turns, ignores the disturbed eye points, gives up when the face is not reliable
+  const A = new Anchor, still = []; firm('left').forEach((k, i) => { still[k] = [300 + 37 * (i * 5 % 11), 200 + 29 * (i * 7 % 13), 20 * (i * 3 % 8)]; }); still[263] = [640, 300, 60]; still[362] = [500, 300, 20];
   assert.equal(A.hold(still, 'left'), null, 'nothing learnt yet');
-  const bad = still.map(p => [...p]); bad[263] = [600, 340]; for (let t = 0; t <= 3000; t += 33) A.learn(t > 2700 ? bad : still, t);
-  const moved = still.map(([x, y]) => [1.1 * x - .1 * y + 20, .1 * x + 1.1 * y - 9]), seen = moved.map(p => [...p]); seen[263] = [0, 0]; seen[362] = [9, 9];
-  const Q = A.hold(seen, 'left'); for (const k of [263, 362]) for (const j of [0, 1]) assert.ok(Math.abs(Q[k][j] - moved[k][j]) < 1e-6, 'follows the face');
-  assert.equal(A.hold(seen.map(([x, y]) => [x * .7, y]), 'left'), null, 'turned face'); }
+  const bad = still.map(p => [...p]); bad[263] = [600, 340, 60]; for (let t = 0; t <= 3000; t += 33) A.learn(t > 2700 ? bad : still, still, t);
+  const c = Math.cos(.3), s = Math.sin(.3), moved = still.map(([x, y, z]) => [1.1 * (c * x + s * z) + 20, 1.1 * y - 9, 1.1 * (c * z - s * x)]), seen = moved.map(p => [...p]); seen[263] = [0, 0, 0]; seen[362] = [9, 9, 9];
+  const Q = A.hold(seen, 'left'); for (const k of [263, 362]) for (const j of [0, 1]) assert.ok(Math.abs(Q[k][j] - moved[k][j]) < .01, 'follows the face');
+  assert.equal(A.hold(seen.map(([x, y, z], k) => [k === 10 ? x + 90 : x, y, z]), 'left'), null, 'unreliable face'); }
 console.log('confidence: ok');
 { // every text exists in both languages, and every key used by the page exists
   const { texts } = await import('../js/strings.js'), html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');

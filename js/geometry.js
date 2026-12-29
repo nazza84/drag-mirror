@@ -23,6 +23,13 @@ function heightAt(curve, x) { // line sorted from x=0 to x=-1
   return 0;
 }
 
+// Nothing is ever drawn on the open eye: what would fall there moves to the lash line, just outside the lid edge.
+export function offEye(t, [x, y], upper) {
+  if (x <= -1 || x >= 0) return [x, y];
+  const near = Math.min(1, -12 * x, 12 * (1 + x)); // the margin fades out at the corners
+  return [x, upper ? Math.max(y, heightAt(t.up, x) + .03 * near) : Math.min(y, heightAt(t.low, x) - .02 * near)];
+}
+
 const RADIUS = 0.25;
 export function displace(p, moves) {
   let [x, y] = p;
@@ -47,17 +54,19 @@ export function adapter(recipe, t, moves = []) {
   // The outermost tip stays on the face: whatever lies past the eye corner shrinks in proportion.
   const tips = recipe.steps.flatMap(q => q.shapes).flatMap(f => f.points).filter(q => q[0] > 0.3);
   const squeeze = Math.min(1, ...tips.map(q => 0.93 * faceEdge(t.temple, q[1]) / q[0]).filter(k => k > 0.4));
-  return p => {
+  const isUpper = ([x, y]) => y >= (heightAt(up, x) + heightAt(low, x)) / 2;
+  const place = p => {
     let [x, y] = p;
     if (x > 0) x *= squeeze;
     if (x < 0 && x > -1) {
-      const s = heightAt(up, x), g = heightAt(low, x), upper = y >= (s + g) / 2;
+      const s = heightAt(up, x), g = heightAt(low, x), upper = isUpper(p);
       const [mine, theirs] = upper ? [heightAt(t.up, x), s] : [heightAt(t.low, x), g];
       y += (mine - theirs) * Math.exp(-Math.max(0, upper ? y - s : g - y) / 0.3);
     }
     const q = displace(p, moves); // influence is measured on the recipe, so the handle follows the finger exactly
-    return [x + q[0] - p[0], y + q[1] - p[1]];
+    return offEye(t, [x + q[0] - p[0], y + q[1] - p[1]], isUpper(p));
   };
+  return Object.assign(place, { allowed: (p, target) => offEye(t, target, isUpper(p)) }); // where a dragged handle may go
 }
 
 // Updates the moves so that the handle at anchor (recipe coordinates) lands on target.
