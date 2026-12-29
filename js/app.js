@@ -8,7 +8,7 @@ import { read, hush, localVoice } from './speech.js';
 import { after, mark, play } from './moves.js';
 import { Fitting } from './fitting.js';
 import { TryOn, loadLook, skinOf } from './tryon.js';
-import { faceGuide, fullLook, onFace, squareOf } from './face.js';
+import { Drawn, faceGuide, fullLook, onFace, squareOf } from './face.js';
 import { inspectLiner } from './inspect.js';
 import { say, lang, switchLanguage } from './strings.js';
 import * as storage from './storage.js';
@@ -18,14 +18,14 @@ document.documentElement.lang = lang;
 all('[data-t]').forEach(x => x.textContent = say(x.dataset.t)); all('[data-l]').forEach(x => x.ariaLabel = say(x.dataset.l)); all('[data-lang]').forEach(b => b.onclick = switchLanguage);
 
 const LOOKS = ['copper', 'navy', 'sage', 'purple'], blank = () => ({ right: [], left: [] });
-let recipe, STEPS, moves, pigment; // recipe: the eyes; STEPS: the whole face
-const json = async f => (await fetch(f)).json(), face = await json('./recipes/face.json');
+let recipe, STEPS, moves, pigment, drawn; // recipe: the eyes; STEPS: the whole face
+const json = async f => (await fetch(f)).json(), face = await json('./recipes/face.json'), asDrawn = () => new Drawn(pigment, pigment.picture.width / pigment.picture.height);
 // done: how many steps are already real in the photo; the simulation only adds the later ones.
 let st = { look: 'purple', base: true, screen: 'looks', step: 0, part: 0, begun: false, eye: 'left', done: 0, closest: 0, ...storage.readState() };
 if (!LOOKS.includes(st.look)) st.look = 'purple';
 if (!st.full) Object.assign(st, { full: true, screen: 'looks', begun: false, step: 0, part: 0, done: 0 }); // saved when the steps were only those for the eyes
 async function openLook(id) {
-  const [r, look] = await Promise.all([json(`./recipes/${id}.json`), loadLook(id).catch(() => null)]); recipe = r; pigment = look; STEPS = fullLook(r, face, lang); moves = { ...blank(), ...storage.readShape(id) };
+  const [r, look] = await Promise.all([json(`./recipes/${id}.json`), loadLook(id).catch(() => null)]); recipe = r; pigment = look; drawn = look && asDrawn(); STEPS = fullLook(r, face, lang); moves = { ...blank(), ...storage.readShape(id) };
   $('steps').replaceChildren(...STEPS.map((p, k) => Object.assign(document.createElement('button'), { textContent: k + 1, ariaLabel: say('stepN', { n: k + 1, title: p.title }), onclick: () => { st.step = k; showAdapt(); } })));
 }
 await openLook(st.look);
@@ -140,7 +140,7 @@ function compose(c, where, W, steps, over, below) {
   if (parts.has('base') || parts.has('brows')) parts.add('cover');
   if (pigment && parts.size) dress(c, q, [...parts]);
   if (eyes.length) { frames.forEach((t, k) => simulate(c, recipe, eyes, t, adapter(recipe, t, moves[names[k]]))); if (pigment && parts.has('brows')) dress(c, q, ['brows']); } // eyeshadow never covers the brow
-  return { q, frames };
+  return { q: pigment ? asDrawn().of(q) : q, frames }; // guide and gestures go where the look is drawn, not on the natural features
 }
 const soFar = () => STEPS.slice(Math.min(st.done, st.step), st.step);
 function paint(c, where, what, W, over, below) {
@@ -211,7 +211,7 @@ B.addEventListener('pointermove', e => {
 for (const n of ['pointerup', 'pointercancel']) B.addEventListener(n, () => { if (held) { held = null; saveShape(); } });
 
 // ---------- guided steps
-const mirror = new Mirror($('mirror'), () => ({ eye: st.eye, step: STEPS[st.step], ad: t => adapter(recipe, t, moves[st.eye]), temple: temples[st.eye], whole, turn: st.turn ?? 0 }),
+const mirror = new Mirror($('mirror'), () => ({ drawn, eye: st.eye, step: STEPS[st.step], ad: t => adapter(recipe, t, moves[st.eye]), temple: temples[st.eye], whole, turn: st.turn ?? 0 }),
   key => { if (key === null) return; const x = key && say(key); if ($('state').textContent !== x) $('state').textContent = x; });
 const FAULTS = { NotAllowedError: 'blocked', NotReadableError: 'busy', NotFoundError: 'noCamera' };
 async function restart() {

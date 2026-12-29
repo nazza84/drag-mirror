@@ -11,13 +11,13 @@ const NEEDED = [...new Set([...firm('left'), ...firm('right'), ...Object.values(
 const middle = (P, o) => [0, 1].map(j => (P[o.e][j] + P[o.i][j]) / 2);
 const CLOSURE = { right: 'eyeBlinkRight', left: 'eyeBlinkLeft' };
 
-/** Live mirror. options(): { eye, step, ad(frame), temple, whole, turn }; temple comes from the photo, so the wing does not change as the head turns. notify(key) tells why the guide is hidden. */
+/** Live mirror. options(): { eye, step, ad(frame), temple, whole, turn, drawn }; temple comes from the photo, so the wing does not change as the head turns. notify(key) tells why the guide is hidden. */
 export class Mirror {
   constructor(canvas, options, notify) {
     this.ctx = canvas.getContext('2d'); this.options = options; this.notify = notify; this.video = Object.assign(document.createElement('video'), { muted: true, playsInline: true });
     this.closest = 0; this.run = 0; this.fps = 0; this.straight = document.createElement('canvas').getContext('2d', { alpha: false }); this.border = document.createElement('canvas').getContext('2d', { alpha: false }); this.patch = new OffscreenCanvas(WIDE.W, WIDE.H).getContext('2d', { willReadFrequently: false }); this.reset(); // reading it back from the GPU is three times faster
   }
-  reset() { this.steady = new Steady; this.plain = false; this.glue = new Glue; this.forget(); this.usable = false; this.width = 0; this.trust = { right: new Confidence, left: new Confidence, mouth: new Confidence }; this.view = null; this.seen = 0; this.last = 0; this.sure = this.judged = 0; this.rested = false; this.state = 'lost'; this.previous = 0; this.lastTime = -1; }
+  reset() { this.steady = new Steady; if (this.drawn) this.drawn.gap = null; this.plain = false; this.glue = new Glue; this.forget(); this.usable = false; this.width = 0; this.trust = { right: new Confidence, left: new Confidence, mouth: new Confidence }; this.view = null; this.seen = 0; this.last = 0; this.sure = this.judged = 0; this.rested = false; this.state = 'lost'; this.previous = 0; this.lastTime = -1; }
   forget() { this.anchor = new Anchor; this.memory = new Memory; this.bias = this.where = null; this.recognised = this.same = 0; }
   async start(camera) {
     const run = ++this.run; this.notify('starting'); this.turnOff();
@@ -33,7 +33,7 @@ export class Mirror {
 
   frame() {
     const video = this.video; if (!video.videoWidth || video.currentTime === this.lastTime) return; this.lastTime = video.currentTime;
-    const now = performance.now(), { eye, step, ad, temple, whole, turn } = this.options();
+    const now = performance.now(), { eye, step, ad, temple, whole, turn, drawn } = this.options(); this.drawn = drawn;
     const v = turn ? upright(video, turn, this.straight) : video, W = v.videoWidth ?? v.width, H = v.videoHeight ?? v.height;
     if (step.zone) return this.frameFace(v, W, H, now, step, eye, whole);
     if (eye !== this.eye) { this.eye = eye; this.forget(); this.glue.reset(); }
@@ -109,7 +109,7 @@ export class Mirror {
     const m = whole || (!P && !this.view) ? { cx: W / 2, top: (H - side) * .4, width: side } : P ? squareOf(P, step.zone, eye) : this.view; if (m.width > side) { m.top += (m.width - side) / 2; m.width = side; }
     if (!this.view || this.mode !== mode) this.view = { cx: m.cx, top: m.top, width: m.width }; else for (const k in this.view) this.view[k] += .12 * (m[k] - this.view[k]); this.mode = mode;
     const area = this.ctx.canvas.parentElement.getBoundingClientRect(), q = frameTo(this.ctx, v, { ...this.view, height: this.view.width }, Math.round(Math.min(1600, Math.max(1080, area.width * devicePixelRatio))));
-    if (P) faceGuide(this.ctx, step, P.map(q), 1.2, eye);
+    if (P) faceGuide(this.ctx, step, (this.drawn?.of(P) ?? P).map(q), 1.2, eye);
     if (this.net) this.notify(P ? '' : now - this.seen > 700 ? 'tooClose' : null);
   }
   // Small grey picture of the frame around c.

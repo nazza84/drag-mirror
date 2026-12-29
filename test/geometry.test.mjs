@@ -108,6 +108,11 @@ console.log('try-on: ok');
 { // the steps outside the eyes: every look, both languages, every point on the mesh, nothing left to fill in
   const { PARTS, fullLook, onFace, outlines, squareOf } = await import('../js/face.js'), face = JSON.parse(readFileSync(new URL('../recipes/face.json', import.meta.url)));
   const l = JSON.parse(readFileSync(new URL('../looks/sage.json', import.meta.url))), P = Array.from({ length: 468 }, (_, k) => [l.points[2 * k] * 900, l.points[2 * k + 1] * 1200]);
+  const { Drawn } = await import('../js/face.js'), D = () => new Drawn(l, .75), near = (a, b, m) => a.forEach((q, k) => q.forEach((v, j) => assert.ok(Math.abs(v - b[k][j]) < 1e-6, m + k)));
+  near(D().of(P), P, 'the model of the look is left as it is '); // the same face: nothing to enlarge
+  const thin = P.map(q => [...q]), w = Math.hypot(P[33][0] - P[133][0], P[33][1] - P[133][1]); for (const k of [105, 334]) thin[k][1] += .3 * w; thin[0][1] += .1 * w; thin[17][1] -= .2 * w; // low brows, thin lips
+  const big = D().of(thin); for (const k of [105, 334, 0, 17]) assert.ok(Math.hypot(big[k][0] - P[k][0], big[k][1] - P[k][1]) < .02 * w, 'back to the size of the look ' + k); for (const k of [33, 159, 13, 14, 152]) assert.deepEqual(big[k], thin[k]);
+  const live = D(); live.of(thin); const raised = thin.map(q => [...q]); raised[105][1] -= .2 * w; assert.ok(live.of(thin)[105][1] - live.of(raised)[105][1] > .15 * w, 'raising the brows moves the make-up');
   for (const r of recipes) for (const lang of ['en', 'it']) { const steps = fullLook(structuredClone(r), face, lang), own = steps.filter(p => p.zone); assert.equal(steps.length, 15); assert.equal(own.length, 7);
     for (const p of own) { assert.ok(!/[{}]|undefined/.test(JSON.stringify([p.title, p.tool, p.product, p.how, p.stop, p.mistake])), p.id); assert.equal(p.moves.length, p.how.length, p.id); assert.ok(squareOf(P, p.zone, 'left').width > 0);
       assert.deepEqual([...new Set(p.moves.flatMap(m => m?.paints ?? []))].sort(), p.shapes.map((_, k) => k), p.id + ': every area gets painted');

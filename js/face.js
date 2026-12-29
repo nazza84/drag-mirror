@@ -6,9 +6,9 @@ const LIPS = [61, 185, 40, 39, 37, 0, 267, 269, 270, 409, 291, 375, 321, 405, 31
 // tone: dark and pale are contouring, paint is the colour of the look. line: width in face widths, 0 for a filled area; grow: how far the colour goes past it.
 // on: the points, first the side of the right eye, then the left.
 export const PARTS = {
-  cheeks: { tone: 'dark', line: .085, force: .75, on: [[93, 147, 187], [323, 376, 411]] },
+  cheeks: { tone: 'dark', line: .07, force: .8, on: [[93, 137, 147, 187, 207], [323, 366, 376, 411, 427]] },
   temples: { tone: 'dark', line: .07, force: .7, on: [[127, 162, 21, 54, 103], [356, 389, 251, 284, 332]] },
-  jaw: { tone: 'dark', line: .05, force: .8, on: [[58, 172, 136, 150, 149], [288, 397, 365, 379, 378]] },
+  jaw: { tone: 'dark', line: .05, force: .8, on: [[58, 172, 136, 150, 149, 176], [288, 397, 365, 379, 378, 400]] },
   noseSides: { tone: 'dark', line: .022, force: .7, on: [[193, 122, 196, 236, 134], [417, 351, 419, 456, 363]] },
   lipShade: { tone: 'dark', line: .02, force: .5, on: [[83, 18, 313]] },
   underEyes: { tone: 'pale', line: 0, force: .8, on: [[232, 231, 230, 229, 118, 101, 142], [452, 451, 450, 449, 347, 330, 371]] },
@@ -17,7 +17,7 @@ export const PARTS = {
   chin: { tone: 'pale', line: .09, force: .7, on: [[199, 200]] },
   brows: { tone: 'paint', line: 0, grow: .035, on: [[70, 63, 105, 66, 107, 55, 65, 52, 53, 46], [300, 293, 334, 296, 336, 285, 295, 282, 283, 276]] },
   eyes: { tone: 'paint', line: 0, grow: .06, on: [[156, 70, 63, 105, 66, 107, 193, 245, 232, 231, 230, 229, 228, 31, 143], [383, 300, 293, 334, 296, 336, 417, 465, 452, 451, 450, 449, 448, 261, 372]] },
-  blush: { tone: 'paint', line: .3, on: [[50, 50], [280, 280]] },
+  blush: { tone: 'paint', line: .2, on: [[50, 123], [280, 352]] },
   lipLine: { tone: 'paint', line: .045, edge: true, on: [[...LIPS, LIPS[0]]] },
   lips: { tone: 'paint', line: 0, grow: .1, on: [LIPS] },
 };
@@ -26,6 +26,32 @@ export const SKIN = [9, 151, 50, 280, 117, 346]; // forehead and cheekbones, whe
 
 const far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]), middle = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
 const eyes = P => far(P[33], P[263]);
+
+// Between the eyelid and the brow, the brow included; then the lips by columns: edge, two rows inside it, inner edge, and the skin next to the edge.
+const LIDS = [[70, 63, 105, 66, 107, 55, 65, 52, 53, 46, 113, 225, 224, 223, 222, 221, 189, 190, 56, 28, 27, 29, 30, 247, 156, 124], [300, 293, 334, 296, 336, 285, 295, 282, 283, 276, 342, 445, 444, 443, 442, 441, 413, 414, 286, 258, 257, 259, 260, 467, 383, 353]];
+export const COLUMNS = [[185, 184, 183, 191, 186], [40, 74, 42, 80, 92], [39, 73, 41, 81, 165], [37, 72, 38, 82, 167], [0, 11, 12, 13, 164], [267, 302, 268, 312, 393], [269, 303, 271, 311, 391], [270, 304, 272, 310, 322], [409, 408, 407, 415, 410],
+  [146, 77, 96, 95, 43], [91, 90, 89, 88, 106], [181, 180, 179, 178, 182], [84, 85, 86, 87, 83], [17, 16, 15, 14, 18], [314, 315, 316, 317, 313], [405, 404, 403, 402, 406], [321, 320, 319, 318, 335], [375, 307, 325, 324, 273]];
+const SHARE = [1, .67, .33, 0, .5];
+/**
+ * Drag is not painted on the features one has: the brow is drawn above the natural one and the lips past their edge.
+ * Moves those points of the mesh to where the look wants them, so the make-up keeps its size on any face. The picture of the person is never touched.
+ */
+export class Drawn {
+  /** points: the mesh on the portrait of the look, 0-1; ratio: width / height of that picture. */
+  constructor({ points }, ratio) { this.want = this.read(Array.from({ length: 468 }, (_, k) => [points[2 * k] * ratio, points[2 * k + 1]])); this.gap = null; }
+  /** Heights over the line of the eye corners, and thickness of the lips, in eye widths. */
+  read(P) {
+    const s = Math.sign(P[263][0] - P[33][0]) || 1, l = far(P[33], P[263]), w = (far(P[33], P[133]) + far(P[263], P[362])) / 2, up = [s * (P[263][1] - P[33][1]) / l, -s * (P[263][0] - P[33][0]) / l], high = (k, o) => ((P[k][0] - P[o][0]) * up[0] + (P[k][1] - P[o][1]) * up[1]) / w;
+    return { w, up, size: [...LIDS.flatMap((list, i) => list.map(k => high(k, i ? 263 : 33))), ...COLUMNS.map((c, i) => (i < 9 ? 1 : -1) * high(c[0], c[3]))] };
+  }
+  of(P) {
+    const { w, up, size } = this.read(P), now = size.map((v, i) => Math.max(0, this.want.size[i] - v)); // the natural feature is never larger than the drawn one
+    this.gap = this.gap ? this.gap.map((v, i) => v + .02 * (now[i] - v)) : now; // slowly: raising the brows or smiling must move the make-up, not stretch it back
+    const out = [...P], move = (k, d) => { out[k] = [P[k][0] + up[0] * w * d, P[k][1] + up[1] * w * d]; }, n = LIDS[0].length;
+    LIDS.forEach((list, i) => list.forEach((k, j) => move(k, this.gap[i * n + j]))); COLUMNS.forEach((c, i) => c.forEach((k, j) => SHARE[j] && move(k, (i < 9 ? 1 : -1) * SHARE[j] * this.gap[2 * n + i])));
+    return out;
+  }
+}
 
 /** The square of picture to show for a step: the whole face, or closer on nose, mouth or one brow. */
 export function squareOf(P, zone, eye) {
@@ -42,7 +68,8 @@ export function outlines(part, P) {
     const p = list.map(k => P[k]); if (!f.line || f.edge) return curve(f.edge ? p.slice(0, -1) : p, true);
     if (far(p[0], p.at(-1)) < 1e-6) return Array.from({ length: 32 }, (_, k) => [p[0][0] + r * Math.cos(k * Math.PI / 16), p[0][1] + r * Math.sin(k * Math.PI / 16)]);
     const c = curve(p), side = s => c.map((q, k) => { const a = c[Math.max(0, k - 1)], b = c[Math.min(c.length - 1, k + 1)], l = far(a, b) || 1; return [q[0] - s * r * (b[1] - a[1]) / l, q[1] + s * r * (b[0] - a[0]) / l]; });
-    return [...side(1), ...side(-1).reverse()];
+    const cap = (o, from) => { const a = Math.atan2(from[1] - o[1], from[0] - o[0]); return Array.from({ length: 9 }, (_, k) => [o[0] + r * Math.cos(a - (k + .5) * Math.PI / 9), o[1] + r * Math.sin(a - (k + .5) * Math.PI / 9)]); }, A = side(1), B = side(-1).reverse();
+    return [...A, ...cap(c.at(-1), A.at(-1)), ...B, ...cap(c[0], B.at(-1))];
   });
 }
 
